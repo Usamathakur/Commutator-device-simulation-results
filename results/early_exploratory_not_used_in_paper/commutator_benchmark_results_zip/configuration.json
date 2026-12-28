@@ -1,0 +1,52 @@
+{
+  "tcad": {
+    "Vread_V": 0.3,
+    "I_high_A_per_um": 8.22e-09,
+    "I_low_A_per_um": -2.68e-07,
+    "width_um": 0.1,
+    "read_pulse_s": 1e-07,
+    "E_write_high_J_per_um": 9.69e-12,
+    "E_write_low_J_per_um": 4.13e-16,
+    "settling_high_s": 7.4e-11,
+    "settling_low_s": 1.88e-13
+  },
+  "derived": {
+    "state_current_ratio": 32.60340632603406,
+    "state_threshold_A_per_um": 4.693570069786963e-08,
+    "E_READ_HIGH_J_per_MAC": 2.466e-17,
+    "E_READ_LOW_J_per_MAC": 8.04e-16,
+    "E_READ_AVG_J_per_MAC": 4.1433e-16,
+    "E_WRITE_HIGH_J_per_device": 9.69e-13,
+    "E_WRITE_LOW_J_per_device": 4.13e-17
+  },
+  "network": {
+    "architecture": "ResNet-18",
+    "dataset": "CIFAR-100",
+    "parameter_count": 11227812,
+    "FLOPs_assumption": 560000000.0,
+    "MAC_assumption": 280000000.0
+  },
+  "physical_counts": [
+    1000,
+    10000,
+    1000000
+  ],
+  "evidence_status": {
+    "binary_state_observability": "TCAD-backed",
+    "state_current_ratio": "TCAD-backed at 0.3 V",
+    "single_device_analog_multibit_storage": "projection only",
+    "physical_filament_formation": "not demonstrated",
+    "endurance": "not demonstrated",
+    "full_chip_peripheral_energy": "sensitivity only",
+    "settling_times": "solver-based proxies, not validated device speed",
+    "array_model": "idealized reusable-tile projection"
+  },
+  "software": {
+    "device": "cuda",
+    "gpu_name": "Tesla T4",
+    "pytorch": "2.11.0+cu128",
+    "torchvision": "0.26.0+cu128",
+    "epochs": 10,
+    "batch_size": 256
+  }
+}

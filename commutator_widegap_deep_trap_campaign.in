@@ -1,0 +1,831 @@
+# ======== WIDE-GAP DEEP-TRAP RETENTION CAMPAIGN (ATLAS 5.28.1.R) ========
+# Sections G0,G1,G2,A400,A450,A500,E1,E2. Each starts with its own 'go atlas' and quit-free except the last.
+# No inline comments after solve statements. Run G0 first, then G2, E1, then the rest.
+go atlas' so it can be run on its own
+# (see nonvolatility_sections/). Logs: CFC_NV_<section>_PROGRAM.log / _HOLD.log
+# No inline comments after solve statements.
+# ============================================================================
+go atlas
+
+mesh space.mult=1.0
+x.mesh loc=0.00 spac=0.010
+x.mesh loc=0.09 spac=0.005
+x.mesh loc=0.10 spac=0.001
+x.mesh loc=0.15 spac=0.001
+x.mesh loc=0.16 spac=0.005
+x.mesh loc=0.20 spac=0.002
+x.mesh loc=0.25 spac=0.005
+x.mesh loc=0.30 spac=0.010
+x.mesh loc=0.34 spac=0.010
+x.mesh loc=0.40 spac=0.005
+x.mesh loc=0.50 spac=0.005
+x.mesh loc=0.55 spac=0.005
+x.mesh loc=0.70 spac=0.010
+
+y.mesh loc=0.00 spac=0.001
+y.mesh loc=0.01 spac=0.001
+y.mesh loc=0.05 spac=0.001
+y.mesh loc=0.10 spac=0.002
+y.mesh loc=0.15 spac=0.002
+y.mesh loc=0.20 spac=0.005
+
+region num=1 material=SiO2    x.min=0.00 x.max=0.10 y.min=0.00 y.max=0.20
+region num=2 material=Silicon x.min=0.10 x.max=0.15 y.min=0.15 y.max=0.20
+region num=3 material=Silicon x.min=0.10 x.max=0.15 y.min=0.10 y.max=0.15
+region num=4 material=Silicon x.min=0.10 x.max=0.15 y.min=0.05 y.max=0.10
+region num=5 material=Silicon x.min=0.10 x.max=0.15 y.min=0.00 y.max=0.05
+region num=6 material=Silicon x.min=0.15 x.max=0.30 y.min=0.00 y.max=0.05
+region num=7 material=SiO2    x.min=0.15 x.max=0.30 y.min=0.05 y.max=0.20
+region num=8 material=SiO2    x.min=0.30 x.max=0.70 y.min=0.00 y.max=0.20
+
+electrode name=bottomX x.min=0.10 x.max=0.15 y.min=0.20 y.max=0.20
+electrode name=topX    x.min=0.10 x.max=0.15 y.min=0.00 y.max=0.00
+electrode name=drainX  x.min=0.25 x.max=0.30 y.min=0.00 y.max=0.00
+
+contact name=bottomX aluminum
+contact name=topX    aluminum
+contact name=drainX  aluminum
+
+doping region=2 p.type conc=1.0e20 uniform
+doping region=3 n.type conc=1.0e10 uniform
+doping region=4 n.type conc=1.0e19 uniform
+doping region=5 n.type conc=1.0e15 uniform
+doping region=6 n.type conc=1.0e15 uniform
+
+# WIDE-GAP STORAGE REGION: region 5 keeps the silicon electron affinity (no barrier to electrons) but has Eg=3.0 eV,
+# so a deep trap (Ec-Et up to ~1.5 eV) can exist inside the gap (silicon would cap it near 0.56 eV).
+material region=5 affinity=4.05 eg300=3.00 egalpha=0.0 egbeta=0.0
+trap region=5 acceptor density=5.0e19 e.level=0.40 degen=1 sign=1.0e-14 sigp=1.0e-14
+
+models srh fermi conmob fldmob print temp=300
+models region=2 bbt.std
+models region=3 bbt.std
+models region=4 bbt.std
+
+method newton autonr trap climit=1.0e-4 itlimit=150 dvmax=0.05
+
+# SECTION G0: CONTROL: wide-gap region, Ec-Et=0.40 eV, 300 K. Must reproduce the ~1 us fade of R1 (proves the wide gap did not change the physics)
+# model prediction: SRH emission time tau = 9.37e-07 s (state 'kept' about 5.81e-08 s)
+log outf=CFC_WG_G0_PROGRAM.log
+solve init
+solve v1=2.0000 v2=0.0000 v3=0.0000 tstep=1.000e-12 tstop=2.0000000000e-08
+solve v1=2.0000 v2=0.0000 v3=0.0000 tstep=1.000e-12 tstop=4.0000000000e-08
+solve v1=2.0000 v2=0.0000 v3=0.0000 tstep=1.000e-12 tstop=6.0000000000e-08
+solve v1=2.0000 v2=0.0000 v3=0.0000 tstep=1.000e-12 tstop=8.0000000000e-08
+solve v1=2.0000 v2=0.0000 v3=0.0000 tstep=1.000e-12 tstop=1.0000000000e-07
+solve v1=2.0000 v2=0.0000 v3=0.0000 tstep=1.000e-12 tstop=1.1000000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-11 tstop=1.1300000000e-07
+solve v1=0.0000 v2=0.0000 v3=-0.8000 tstep=1.000e-12 tstop=1.1400000000e-07
+log off
+log outf=CFC_WG_G0_HOLD.log
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5.000e-11 tstop=1.3400000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=1.3500000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=2.500e-11 tstop=1.3600000000e-07
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5.000e-11 tstop=1.5600000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=1.5700000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=2.058e-08 tstop=9.8000000000e-07
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5.000e-11 tstop=1.0000000000e-06
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=1.0010000000e-06
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=2.245e-07 tstop=9.9800000000e-06
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5.000e-11 tstop=1.0000000000e-05
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=1.0001000000e-05
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=2.249e-06 tstop=9.9980000000e-05
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5.000e-11 tstop=1.0000000000e-04
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=1.0000100000e-04
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=2.250e-05 tstop=9.9998000000e-04
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5.000e-11 tstop=1.0000000000e-03
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=1.0000010000e-03
+log off
+save outf=CFC_WG_G0_END.str
+
+
+go atlas' so it can be run on its own
+# (see nonvolatility_sections/). Logs: CFC_NV_<section>_PROGRAM.log / _HOLD.log
+# No inline comments after solve statements.
+# ============================================================================
+go atlas
+
+mesh space.mult=1.0
+x.mesh loc=0.00 spac=0.010
+x.mesh loc=0.09 spac=0.005
+x.mesh loc=0.10 spac=0.001
+x.mesh loc=0.15 spac=0.001
+x.mesh loc=0.16 spac=0.005
+x.mesh loc=0.20 spac=0.002
+x.mesh loc=0.25 spac=0.005
+x.mesh loc=0.30 spac=0.010
+x.mesh loc=0.34 spac=0.010
+x.mesh loc=0.40 spac=0.005
+x.mesh loc=0.50 spac=0.005
+x.mesh loc=0.55 spac=0.005
+x.mesh loc=0.70 spac=0.010
+
+y.mesh loc=0.00 spac=0.001
+y.mesh loc=0.01 spac=0.001
+y.mesh loc=0.05 spac=0.001
+y.mesh loc=0.10 spac=0.002
+y.mesh loc=0.15 spac=0.002
+y.mesh loc=0.20 spac=0.005
+
+region num=1 material=SiO2    x.min=0.00 x.max=0.10 y.min=0.00 y.max=0.20
+region num=2 material=Silicon x.min=0.10 x.max=0.15 y.min=0.15 y.max=0.20
+region num=3 material=Silicon x.min=0.10 x.max=0.15 y.min=0.10 y.max=0.15
+region num=4 material=Silicon x.min=0.10 x.max=0.15 y.min=0.05 y.max=0.10
+region num=5 material=Silicon x.min=0.10 x.max=0.15 y.min=0.00 y.max=0.05
+region num=6 material=Silicon x.min=0.15 x.max=0.30 y.min=0.00 y.max=0.05
+region num=7 material=SiO2    x.min=0.15 x.max=0.30 y.min=0.05 y.max=0.20
+region num=8 material=SiO2    x.min=0.30 x.max=0.70 y.min=0.00 y.max=0.20
+
+electrode name=bottomX x.min=0.10 x.max=0.15 y.min=0.20 y.max=0.20
+electrode name=topX    x.min=0.10 x.max=0.15 y.min=0.00 y.max=0.00
+electrode name=drainX  x.min=0.25 x.max=0.30 y.min=0.00 y.max=0.00
+
+contact name=bottomX aluminum
+contact name=topX    aluminum
+contact name=drainX  aluminum
+
+doping region=2 p.type conc=1.0e20 uniform
+doping region=3 n.type conc=1.0e10 uniform
+doping region=4 n.type conc=1.0e19 uniform
+doping region=5 n.type conc=1.0e15 uniform
+doping region=6 n.type conc=1.0e15 uniform
+
+# WIDE-GAP STORAGE REGION: region 5 keeps the silicon electron affinity (no barrier to electrons) but has Eg=3.0 eV,
+# so a deep trap (Ec-Et up to ~1.5 eV) can exist inside the gap (silicon would cap it near 0.56 eV).
+material region=5 affinity=4.05 eg300=3.00 egalpha=0.0 egbeta=0.0
+trap region=5 acceptor density=5.0e19 e.level=0.80 degen=1 sign=1.0e-14 sigp=1.0e-14
+
+models srh fermi conmob fldmob print temp=300
+models region=2 bbt.std
+models region=3 bbt.std
+models region=4 bbt.std
+
+method newton autonr trap climit=1.0e-4 itlimit=150 dvmax=0.05
+
+# SECTION G1: Ec-Et=0.80 eV, 300 K, hold to 1 s
+# model prediction: SRH emission time tau = 4.92 s (state 'kept' about 0.305 s)
+log outf=CFC_WG_G1_PROGRAM.log
+solve init
+solve v1=2.0000 v2=0.0000 v3=0.0000 tstep=1.000e-12 tstop=2.0000000000e-08
+solve v1=2.0000 v2=0.0000 v3=0.0000 tstep=1.000e-12 tstop=4.0000000000e-08
+solve v1=2.0000 v2=0.0000 v3=0.0000 tstep=1.000e-12 tstop=6.0000000000e-08
+solve v1=2.0000 v2=0.0000 v3=0.0000 tstep=1.000e-12 tstop=8.0000000000e-08
+solve v1=2.0000 v2=0.0000 v3=0.0000 tstep=1.000e-12 tstop=1.0000000000e-07
+solve v1=2.0000 v2=0.0000 v3=0.0000 tstep=1.000e-12 tstop=1.1000000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-11 tstop=1.1300000000e-07
+solve v1=0.0000 v2=0.0000 v3=-0.8000 tstep=1.000e-12 tstop=1.1400000000e-07
+log off
+log outf=CFC_WG_G1_HOLD.log
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5.000e-11 tstop=1.3400000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=1.3500000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=2.500e-11 tstop=1.3600000000e-07
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5.000e-11 tstop=1.5600000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=1.5700000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=2.058e-08 tstop=9.8000000000e-07
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5.000e-11 tstop=1.0000000000e-06
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=1.0010000000e-06
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=2.245e-07 tstop=9.9800000000e-06
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5.000e-11 tstop=1.0000000000e-05
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=1.0001000000e-05
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=2.249e-06 tstop=9.9980000000e-05
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5.000e-11 tstop=1.0000000000e-04
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=1.0000100000e-04
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=2.250e-05 tstop=9.9998000000e-04
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5.000e-11 tstop=1.0000000000e-03
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=1.0000010000e-03
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=2.250e-04 tstop=9.9999800000e-03
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5.000e-11 tstop=1.0000000000e-02
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=1.0000001000e-02
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=2.250e-03 tstop=9.9999980000e-02
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5.000e-11 tstop=1.0000000000e-01
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=1.0000000100e-01
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=2.250e-02 tstop=9.9999998000e-01
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5.000e-11 tstop=1.0000000000e+00
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=1.0000000010e+00
+log off
+save outf=CFC_WG_G1_END.str
+
+
+go atlas' so it can be run on its own
+# (see nonvolatility_sections/). Logs: CFC_NV_<section>_PROGRAM.log / _HOLD.log
+# No inline comments after solve statements.
+# ============================================================================
+go atlas
+
+mesh space.mult=1.0
+x.mesh loc=0.00 spac=0.010
+x.mesh loc=0.09 spac=0.005
+x.mesh loc=0.10 spac=0.001
+x.mesh loc=0.15 spac=0.001
+x.mesh loc=0.16 spac=0.005
+x.mesh loc=0.20 spac=0.002
+x.mesh loc=0.25 spac=0.005
+x.mesh loc=0.30 spac=0.010
+x.mesh loc=0.34 spac=0.010
+x.mesh loc=0.40 spac=0.005
+x.mesh loc=0.50 spac=0.005
+x.mesh loc=0.55 spac=0.005
+x.mesh loc=0.70 spac=0.010
+
+y.mesh loc=0.00 spac=0.001
+y.mesh loc=0.01 spac=0.001
+y.mesh loc=0.05 spac=0.001
+y.mesh loc=0.10 spac=0.002
+y.mesh loc=0.15 spac=0.002
+y.mesh loc=0.20 spac=0.005
+
+region num=1 material=SiO2    x.min=0.00 x.max=0.10 y.min=0.00 y.max=0.20
+region num=2 material=Silicon x.min=0.10 x.max=0.15 y.min=0.15 y.max=0.20
+region num=3 material=Silicon x.min=0.10 x.max=0.15 y.min=0.10 y.max=0.15
+region num=4 material=Silicon x.min=0.10 x.max=0.15 y.min=0.05 y.max=0.10
+region num=5 material=Silicon x.min=0.10 x.max=0.15 y.min=0.00 y.max=0.05
+region num=6 material=Silicon x.min=0.15 x.max=0.30 y.min=0.00 y.max=0.05
+region num=7 material=SiO2    x.min=0.15 x.max=0.30 y.min=0.05 y.max=0.20
+region num=8 material=SiO2    x.min=0.30 x.max=0.70 y.min=0.00 y.max=0.20
+
+electrode name=bottomX x.min=0.10 x.max=0.15 y.min=0.20 y.max=0.20
+electrode name=topX    x.min=0.10 x.max=0.15 y.min=0.00 y.max=0.00
+electrode name=drainX  x.min=0.25 x.max=0.30 y.min=0.00 y.max=0.00
+
+contact name=bottomX aluminum
+contact name=topX    aluminum
+contact name=drainX  aluminum
+
+doping region=2 p.type conc=1.0e20 uniform
+doping region=3 n.type conc=1.0e10 uniform
+doping region=4 n.type conc=1.0e19 uniform
+doping region=5 n.type conc=1.0e15 uniform
+doping region=6 n.type conc=1.0e15 uniform
+
+# WIDE-GAP STORAGE REGION: region 5 keeps the silicon electron affinity (no barrier to electrons) but has Eg=3.0 eV,
+# so a deep trap (Ec-Et up to ~1.5 eV) can exist inside the gap (silicon would cap it near 0.56 eV).
+material region=5 affinity=4.05 eg300=3.00 egalpha=0.0 egbeta=0.0
+trap region=5 acceptor density=5.0e19 e.level=1.20 degen=1 sign=1.0e-14 sigp=1.0e-14
+
+models srh fermi conmob fldmob print temp=300
+models region=2 bbt.std
+models region=3 bbt.std
+models region=4 bbt.std
+
+method newton autonr trap climit=1.0e-4 itlimit=150 dvmax=0.05
+
+# SECTION G2: Ec-Et=1.20 eV, 300 K, hold to 1 s (expected to stay flat)
+# model prediction: SRH emission time tau = 2.58e+07 s (state 'kept' about 1.6e+06 s)
+log outf=CFC_WG_G2_PROGRAM.log
+solve init
+solve v1=2.0000 v2=0.0000 v3=0.0000 tstep=1.000e-12 tstop=2.0000000000e-08
+solve v1=2.0000 v2=0.0000 v3=0.0000 tstep=1.000e-12 tstop=4.0000000000e-08
+solve v1=2.0000 v2=0.0000 v3=0.0000 tstep=1.000e-12 tstop=6.0000000000e-08
+solve v1=2.0000 v2=0.0000 v3=0.0000 tstep=1.000e-12 tstop=8.0000000000e-08
+solve v1=2.0000 v2=0.0000 v3=0.0000 tstep=1.000e-12 tstop=1.0000000000e-07
+solve v1=2.0000 v2=0.0000 v3=0.0000 tstep=1.000e-12 tstop=1.1000000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-11 tstop=1.1300000000e-07
+solve v1=0.0000 v2=0.0000 v3=-0.8000 tstep=1.000e-12 tstop=1.1400000000e-07
+log off
+log outf=CFC_WG_G2_HOLD.log
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5.000e-11 tstop=1.3400000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=1.3500000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=2.500e-11 tstop=1.3600000000e-07
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5.000e-11 tstop=1.5600000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=1.5700000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=2.058e-08 tstop=9.8000000000e-07
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5.000e-11 tstop=1.0000000000e-06
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=1.0010000000e-06
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=2.245e-07 tstop=9.9800000000e-06
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5.000e-11 tstop=1.0000000000e-05
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=1.0001000000e-05
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=2.249e-06 tstop=9.9980000000e-05
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5.000e-11 tstop=1.0000000000e-04
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=1.0000100000e-04
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=2.250e-05 tstop=9.9998000000e-04
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5.000e-11 tstop=1.0000000000e-03
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=1.0000010000e-03
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=2.250e-04 tstop=9.9999800000e-03
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5.000e-11 tstop=1.0000000000e-02
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=1.0000001000e-02
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=2.250e-03 tstop=9.9999980000e-02
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5.000e-11 tstop=1.0000000000e-01
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=1.0000000100e-01
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=2.250e-02 tstop=9.9999998000e-01
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5.000e-11 tstop=1.0000000000e+00
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=1.0000000010e+00
+log off
+save outf=CFC_WG_G2_END.str
+
+
+go atlas' so it can be run on its own
+# (see nonvolatility_sections/). Logs: CFC_NV_<section>_PROGRAM.log / _HOLD.log
+# No inline comments after solve statements.
+# ============================================================================
+go atlas
+
+mesh space.mult=1.0
+x.mesh loc=0.00 spac=0.010
+x.mesh loc=0.09 spac=0.005
+x.mesh loc=0.10 spac=0.001
+x.mesh loc=0.15 spac=0.001
+x.mesh loc=0.16 spac=0.005
+x.mesh loc=0.20 spac=0.002
+x.mesh loc=0.25 spac=0.005
+x.mesh loc=0.30 spac=0.010
+x.mesh loc=0.34 spac=0.010
+x.mesh loc=0.40 spac=0.005
+x.mesh loc=0.50 spac=0.005
+x.mesh loc=0.55 spac=0.005
+x.mesh loc=0.70 spac=0.010
+
+y.mesh loc=0.00 spac=0.001
+y.mesh loc=0.01 spac=0.001
+y.mesh loc=0.05 spac=0.001
+y.mesh loc=0.10 spac=0.002
+y.mesh loc=0.15 spac=0.002
+y.mesh loc=0.20 spac=0.005
+
+region num=1 material=SiO2    x.min=0.00 x.max=0.10 y.min=0.00 y.max=0.20
+region num=2 material=Silicon x.min=0.10 x.max=0.15 y.min=0.15 y.max=0.20
+region num=3 material=Silicon x.min=0.10 x.max=0.15 y.min=0.10 y.max=0.15
+region num=4 material=Silicon x.min=0.10 x.max=0.15 y.min=0.05 y.max=0.10
+region num=5 material=Silicon x.min=0.10 x.max=0.15 y.min=0.00 y.max=0.05
+region num=6 material=Silicon x.min=0.15 x.max=0.30 y.min=0.00 y.max=0.05
+region num=7 material=SiO2    x.min=0.15 x.max=0.30 y.min=0.05 y.max=0.20
+region num=8 material=SiO2    x.min=0.30 x.max=0.70 y.min=0.00 y.max=0.20
+
+electrode name=bottomX x.min=0.10 x.max=0.15 y.min=0.20 y.max=0.20
+electrode name=topX    x.min=0.10 x.max=0.15 y.min=0.00 y.max=0.00
+electrode name=drainX  x.min=0.25 x.max=0.30 y.min=0.00 y.max=0.00
+
+contact name=bottomX aluminum
+contact name=topX    aluminum
+contact name=drainX  aluminum
+
+doping region=2 p.type conc=1.0e20 uniform
+doping region=3 n.type conc=1.0e10 uniform
+doping region=4 n.type conc=1.0e19 uniform
+doping region=5 n.type conc=1.0e15 uniform
+doping region=6 n.type conc=1.0e15 uniform
+
+# WIDE-GAP STORAGE REGION: region 5 keeps the silicon electron affinity (no barrier to electrons) but has Eg=3.0 eV,
+# so a deep trap (Ec-Et up to ~1.5 eV) can exist inside the gap (silicon would cap it near 0.56 eV).
+material region=5 affinity=4.05 eg300=3.00 egalpha=0.0 egbeta=0.0
+trap region=5 acceptor density=5.0e19 e.level=0.80 degen=1 sign=1.0e-14 sigp=1.0e-14
+
+models srh fermi conmob fldmob print temp=400
+models region=2 bbt.std
+models region=3 bbt.std
+models region=4 bbt.std
+
+method newton autonr trap climit=1.0e-4 itlimit=150 dvmax=0.05
+
+# SECTION A400: Arrhenius point: Ec-Et=0.80 eV, 400 K
+# model prediction: SRH emission time tau = 0.00215 s (state 'kept' about 0.000133 s)
+log outf=CFC_WG_A400_PROGRAM.log
+solve init
+solve v1=2.0000 v2=0.0000 v3=0.0000 tstep=1.000e-12 tstop=2.0000000000e-08
+solve v1=2.0000 v2=0.0000 v3=0.0000 tstep=1.000e-12 tstop=4.0000000000e-08
+solve v1=2.0000 v2=0.0000 v3=0.0000 tstep=1.000e-12 tstop=6.0000000000e-08
+solve v1=2.0000 v2=0.0000 v3=0.0000 tstep=1.000e-12 tstop=8.0000000000e-08
+solve v1=2.0000 v2=0.0000 v3=0.0000 tstep=1.000e-12 tstop=1.0000000000e-07
+solve v1=2.0000 v2=0.0000 v3=0.0000 tstep=1.000e-12 tstop=1.1000000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-11 tstop=1.1300000000e-07
+solve v1=0.0000 v2=0.0000 v3=-0.8000 tstep=1.000e-12 tstop=1.1400000000e-07
+log off
+log outf=CFC_WG_A400_HOLD.log
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5.000e-11 tstop=1.3400000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=1.3500000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=2.500e-11 tstop=1.3600000000e-07
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5.000e-11 tstop=1.5600000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=1.5700000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=2.058e-08 tstop=9.8000000000e-07
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5.000e-11 tstop=1.0000000000e-06
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=1.0010000000e-06
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=2.245e-07 tstop=9.9800000000e-06
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5.000e-11 tstop=1.0000000000e-05
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=1.0001000000e-05
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=2.249e-06 tstop=9.9980000000e-05
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5.000e-11 tstop=1.0000000000e-04
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=1.0000100000e-04
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=2.250e-05 tstop=9.9998000000e-04
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5.000e-11 tstop=1.0000000000e-03
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=1.0000010000e-03
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=2.250e-04 tstop=9.9999800000e-03
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5.000e-11 tstop=1.0000000000e-02
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=1.0000001000e-02
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=2.250e-03 tstop=9.9999980000e-02
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5.000e-11 tstop=1.0000000000e-01
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=1.0000000100e-01
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=2.250e-02 tstop=9.9999998000e-01
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5.000e-11 tstop=1.0000000000e+00
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=1.0000000010e+00
+log off
+save outf=CFC_WG_A400_END.str
+
+
+go atlas' so it can be run on its own
+# (see nonvolatility_sections/). Logs: CFC_NV_<section>_PROGRAM.log / _HOLD.log
+# No inline comments after solve statements.
+# ============================================================================
+go atlas
+
+mesh space.mult=1.0
+x.mesh loc=0.00 spac=0.010
+x.mesh loc=0.09 spac=0.005
+x.mesh loc=0.10 spac=0.001
+x.mesh loc=0.15 spac=0.001
+x.mesh loc=0.16 spac=0.005
+x.mesh loc=0.20 spac=0.002
+x.mesh loc=0.25 spac=0.005
+x.mesh loc=0.30 spac=0.010
+x.mesh loc=0.34 spac=0.010
+x.mesh loc=0.40 spac=0.005
+x.mesh loc=0.50 spac=0.005
+x.mesh loc=0.55 spac=0.005
+x.mesh loc=0.70 spac=0.010
+
+y.mesh loc=0.00 spac=0.001
+y.mesh loc=0.01 spac=0.001
+y.mesh loc=0.05 spac=0.001
+y.mesh loc=0.10 spac=0.002
+y.mesh loc=0.15 spac=0.002
+y.mesh loc=0.20 spac=0.005
+
+region num=1 material=SiO2    x.min=0.00 x.max=0.10 y.min=0.00 y.max=0.20
+region num=2 material=Silicon x.min=0.10 x.max=0.15 y.min=0.15 y.max=0.20
+region num=3 material=Silicon x.min=0.10 x.max=0.15 y.min=0.10 y.max=0.15
+region num=4 material=Silicon x.min=0.10 x.max=0.15 y.min=0.05 y.max=0.10
+region num=5 material=Silicon x.min=0.10 x.max=0.15 y.min=0.00 y.max=0.05
+region num=6 material=Silicon x.min=0.15 x.max=0.30 y.min=0.00 y.max=0.05
+region num=7 material=SiO2    x.min=0.15 x.max=0.30 y.min=0.05 y.max=0.20
+region num=8 material=SiO2    x.min=0.30 x.max=0.70 y.min=0.00 y.max=0.20
+
+electrode name=bottomX x.min=0.10 x.max=0.15 y.min=0.20 y.max=0.20
+electrode name=topX    x.min=0.10 x.max=0.15 y.min=0.00 y.max=0.00
+electrode name=drainX  x.min=0.25 x.max=0.30 y.min=0.00 y.max=0.00
+
+contact name=bottomX aluminum
+contact name=topX    aluminum
+contact name=drainX  aluminum
+
+doping region=2 p.type conc=1.0e20 uniform
+doping region=3 n.type conc=1.0e10 uniform
+doping region=4 n.type conc=1.0e19 uniform
+doping region=5 n.type conc=1.0e15 uniform
+doping region=6 n.type conc=1.0e15 uniform
+
+# WIDE-GAP STORAGE REGION: region 5 keeps the silicon electron affinity (no barrier to electrons) but has Eg=3.0 eV,
+# so a deep trap (Ec-Et up to ~1.5 eV) can exist inside the gap (silicon would cap it near 0.56 eV).
+material region=5 affinity=4.05 eg300=3.00 egalpha=0.0 egbeta=0.0
+trap region=5 acceptor density=5.0e19 e.level=0.80 degen=1 sign=1.0e-14 sigp=1.0e-14
+
+models srh fermi conmob fldmob print temp=450
+models region=2 bbt.std
+models region=3 bbt.std
+models region=4 bbt.std
+
+method newton autonr trap climit=1.0e-4 itlimit=150 dvmax=0.05
+
+# SECTION A450: Arrhenius point: Ec-Et=0.80 eV, 450 K
+# model prediction: SRH emission time tau = 0.000163 s (state 'kept' about 1.01e-05 s)
+log outf=CFC_WG_A450_PROGRAM.log
+solve init
+solve v1=2.0000 v2=0.0000 v3=0.0000 tstep=1.000e-12 tstop=2.0000000000e-08
+solve v1=2.0000 v2=0.0000 v3=0.0000 tstep=1.000e-12 tstop=4.0000000000e-08
+solve v1=2.0000 v2=0.0000 v3=0.0000 tstep=1.000e-12 tstop=6.0000000000e-08
+solve v1=2.0000 v2=0.0000 v3=0.0000 tstep=1.000e-12 tstop=8.0000000000e-08
+solve v1=2.0000 v2=0.0000 v3=0.0000 tstep=1.000e-12 tstop=1.0000000000e-07
+solve v1=2.0000 v2=0.0000 v3=0.0000 tstep=1.000e-12 tstop=1.1000000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-11 tstop=1.1300000000e-07
+solve v1=0.0000 v2=0.0000 v3=-0.8000 tstep=1.000e-12 tstop=1.1400000000e-07
+log off
+log outf=CFC_WG_A450_HOLD.log
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5.000e-11 tstop=1.3400000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=1.3500000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=2.500e-11 tstop=1.3600000000e-07
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5.000e-11 tstop=1.5600000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=1.5700000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=2.058e-08 tstop=9.8000000000e-07
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5.000e-11 tstop=1.0000000000e-06
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=1.0010000000e-06
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=2.245e-07 tstop=9.9800000000e-06
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5.000e-11 tstop=1.0000000000e-05
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=1.0001000000e-05
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=2.249e-06 tstop=9.9980000000e-05
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5.000e-11 tstop=1.0000000000e-04
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=1.0000100000e-04
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=2.250e-05 tstop=9.9998000000e-04
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5.000e-11 tstop=1.0000000000e-03
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=1.0000010000e-03
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=2.250e-04 tstop=9.9999800000e-03
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5.000e-11 tstop=1.0000000000e-02
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=1.0000001000e-02
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=2.250e-03 tstop=9.9999980000e-02
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5.000e-11 tstop=1.0000000000e-01
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=1.0000000100e-01
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=2.250e-02 tstop=9.9999998000e-01
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5.000e-11 tstop=1.0000000000e+00
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=1.0000000010e+00
+log off
+save outf=CFC_WG_A450_END.str
+
+
+go atlas' so it can be run on its own
+# (see nonvolatility_sections/). Logs: CFC_NV_<section>_PROGRAM.log / _HOLD.log
+# No inline comments after solve statements.
+# ============================================================================
+go atlas
+
+mesh space.mult=1.0
+x.mesh loc=0.00 spac=0.010
+x.mesh loc=0.09 spac=0.005
+x.mesh loc=0.10 spac=0.001
+x.mesh loc=0.15 spac=0.001
+x.mesh loc=0.16 spac=0.005
+x.mesh loc=0.20 spac=0.002
+x.mesh loc=0.25 spac=0.005
+x.mesh loc=0.30 spac=0.010
+x.mesh loc=0.34 spac=0.010
+x.mesh loc=0.40 spac=0.005
+x.mesh loc=0.50 spac=0.005
+x.mesh loc=0.55 spac=0.005
+x.mesh loc=0.70 spac=0.010
+
+y.mesh loc=0.00 spac=0.001
+y.mesh loc=0.01 spac=0.001
+y.mesh loc=0.05 spac=0.001
+y.mesh loc=0.10 spac=0.002
+y.mesh loc=0.15 spac=0.002
+y.mesh loc=0.20 spac=0.005
+
+region num=1 material=SiO2    x.min=0.00 x.max=0.10 y.min=0.00 y.max=0.20
+region num=2 material=Silicon x.min=0.10 x.max=0.15 y.min=0.15 y.max=0.20
+region num=3 material=Silicon x.min=0.10 x.max=0.15 y.min=0.10 y.max=0.15
+region num=4 material=Silicon x.min=0.10 x.max=0.15 y.min=0.05 y.max=0.10
+region num=5 material=Silicon x.min=0.10 x.max=0.15 y.min=0.00 y.max=0.05
+region num=6 material=Silicon x.min=0.15 x.max=0.30 y.min=0.00 y.max=0.05
+region num=7 material=SiO2    x.min=0.15 x.max=0.30 y.min=0.05 y.max=0.20
+region num=8 material=SiO2    x.min=0.30 x.max=0.70 y.min=0.00 y.max=0.20
+
+electrode name=bottomX x.min=0.10 x.max=0.15 y.min=0.20 y.max=0.20
+electrode name=topX    x.min=0.10 x.max=0.15 y.min=0.00 y.max=0.00
+electrode name=drainX  x.min=0.25 x.max=0.30 y.min=0.00 y.max=0.00
+
+contact name=bottomX aluminum
+contact name=topX    aluminum
+contact name=drainX  aluminum
+
+doping region=2 p.type conc=1.0e20 uniform
+doping region=3 n.type conc=1.0e10 uniform
+doping region=4 n.type conc=1.0e19 uniform
+doping region=5 n.type conc=1.0e15 uniform
+doping region=6 n.type conc=1.0e15 uniform
+
+# WIDE-GAP STORAGE REGION: region 5 keeps the silicon electron affinity (no barrier to electrons) but has Eg=3.0 eV,
+# so a deep trap (Ec-Et up to ~1.5 eV) can exist inside the gap (silicon would cap it near 0.56 eV).
+material region=5 affinity=4.05 eg300=3.00 egalpha=0.0 egbeta=0.0
+trap region=5 acceptor density=5.0e19 e.level=0.80 degen=1 sign=1.0e-14 sigp=1.0e-14
+
+models srh fermi conmob fldmob print temp=500
+models region=2 bbt.std
+models region=3 bbt.std
+models region=4 bbt.std
+
+method newton autonr trap climit=1.0e-4 itlimit=150 dvmax=0.05
+
+# SECTION A500: Arrhenius point: Ec-Et=0.80 eV, 500 K
+# model prediction: SRH emission time tau = 2.07e-05 s (state 'kept' about 1.28e-06 s)
+log outf=CFC_WG_A500_PROGRAM.log
+solve init
+solve v1=2.0000 v2=0.0000 v3=0.0000 tstep=1.000e-12 tstop=2.0000000000e-08
+solve v1=2.0000 v2=0.0000 v3=0.0000 tstep=1.000e-12 tstop=4.0000000000e-08
+solve v1=2.0000 v2=0.0000 v3=0.0000 tstep=1.000e-12 tstop=6.0000000000e-08
+solve v1=2.0000 v2=0.0000 v3=0.0000 tstep=1.000e-12 tstop=8.0000000000e-08
+solve v1=2.0000 v2=0.0000 v3=0.0000 tstep=1.000e-12 tstop=1.0000000000e-07
+solve v1=2.0000 v2=0.0000 v3=0.0000 tstep=1.000e-12 tstop=1.1000000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-11 tstop=1.1300000000e-07
+solve v1=0.0000 v2=0.0000 v3=-0.8000 tstep=1.000e-12 tstop=1.1400000000e-07
+log off
+log outf=CFC_WG_A500_HOLD.log
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5.000e-11 tstop=1.3400000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=1.3500000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=2.500e-11 tstop=1.3600000000e-07
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5.000e-11 tstop=1.5600000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=1.5700000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=2.058e-08 tstop=9.8000000000e-07
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5.000e-11 tstop=1.0000000000e-06
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=1.0010000000e-06
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=2.245e-07 tstop=9.9800000000e-06
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5.000e-11 tstop=1.0000000000e-05
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=1.0001000000e-05
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=2.249e-06 tstop=9.9980000000e-05
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5.000e-11 tstop=1.0000000000e-04
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=1.0000100000e-04
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=2.250e-05 tstop=9.9998000000e-04
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5.000e-11 tstop=1.0000000000e-03
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=1.0000010000e-03
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=2.250e-04 tstop=9.9999800000e-03
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5.000e-11 tstop=1.0000000000e-02
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=1.0000001000e-02
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=2.250e-03 tstop=9.9999980000e-02
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5.000e-11 tstop=1.0000000000e-01
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=1.0000000100e-01
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=2.250e-02 tstop=9.9999998000e-01
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5.000e-11 tstop=1.0000000000e+00
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=1.0000000010e+00
+log off
+save outf=CFC_WG_A500_END.str
+
+
+go atlas' so it can be run on its own
+# (see nonvolatility_sections/). Logs: CFC_NV_<section>_PROGRAM.log / _HOLD.log
+# No inline comments after solve statements.
+# ============================================================================
+go atlas
+
+mesh space.mult=1.0
+x.mesh loc=0.00 spac=0.010
+x.mesh loc=0.09 spac=0.005
+x.mesh loc=0.10 spac=0.001
+x.mesh loc=0.15 spac=0.001
+x.mesh loc=0.16 spac=0.005
+x.mesh loc=0.20 spac=0.002
+x.mesh loc=0.25 spac=0.005
+x.mesh loc=0.30 spac=0.010
+x.mesh loc=0.34 spac=0.010
+x.mesh loc=0.40 spac=0.005
+x.mesh loc=0.50 spac=0.005
+x.mesh loc=0.55 spac=0.005
+x.mesh loc=0.70 spac=0.010
+
+y.mesh loc=0.00 spac=0.001
+y.mesh loc=0.01 spac=0.001
+y.mesh loc=0.05 spac=0.001
+y.mesh loc=0.10 spac=0.002
+y.mesh loc=0.15 spac=0.002
+y.mesh loc=0.20 spac=0.005
+
+region num=1 material=SiO2    x.min=0.00 x.max=0.10 y.min=0.00 y.max=0.20
+region num=2 material=Silicon x.min=0.10 x.max=0.15 y.min=0.15 y.max=0.20
+region num=3 material=Silicon x.min=0.10 x.max=0.15 y.min=0.10 y.max=0.15
+region num=4 material=Silicon x.min=0.10 x.max=0.15 y.min=0.05 y.max=0.10
+region num=5 material=Silicon x.min=0.10 x.max=0.15 y.min=0.00 y.max=0.05
+region num=6 material=Silicon x.min=0.15 x.max=0.30 y.min=0.00 y.max=0.05
+region num=7 material=SiO2    x.min=0.15 x.max=0.30 y.min=0.05 y.max=0.20
+region num=8 material=SiO2    x.min=0.30 x.max=0.70 y.min=0.00 y.max=0.20
+
+electrode name=bottomX x.min=0.10 x.max=0.15 y.min=0.20 y.max=0.20
+electrode name=topX    x.min=0.10 x.max=0.15 y.min=0.00 y.max=0.00
+electrode name=drainX  x.min=0.25 x.max=0.30 y.min=0.00 y.max=0.00
+
+contact name=bottomX aluminum
+contact name=topX    aluminum
+contact name=drainX  aluminum
+
+doping region=2 p.type conc=1.0e20 uniform
+doping region=3 n.type conc=1.0e10 uniform
+doping region=4 n.type conc=1.0e19 uniform
+doping region=5 n.type conc=1.0e15 uniform
+doping region=6 n.type conc=1.0e15 uniform
+
+# WIDE-GAP STORAGE REGION: region 5 keeps the silicon electron affinity (no barrier to electrons) but has Eg=3.0 eV,
+# so a deep trap (Ec-Et up to ~1.5 eV) can exist inside the gap (silicon would cap it near 0.56 eV).
+material region=5 affinity=4.05 eg300=3.00 egalpha=0.0 egbeta=0.0
+trap region=5 acceptor density=5.0e19 e.level=1.20 degen=1 sign=1.0e-14 sigp=1.0e-14
+
+models srh fermi conmob fldmob print temp=300
+models region=2 bbt.std
+models region=3 bbt.std
+models region=4 bbt.std
+
+method newton autonr trap climit=1.0e-4 itlimit=150 dvmax=0.05
+
+# SECTION E1: WRITE/ERASE WINDOW with a deep trap (Ec-Et=1.2 eV). SET, read, then RESET pulses of growing strength on drainX,
+# a 20 ns read after each. Shows whether the drain can still empty the filament once it holds charge for a long time.
+log outf=CFC_WG_E1.log
+solve init
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5.000e-11 tstop=2.0000000000e-08
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=2.1000000000e-08
+solve v1=2.0000 v2=0.0000 v3=0.0000 tstep=1.000e-12 tstop=4.1000000000e-08
+solve v1=2.0000 v2=0.0000 v3=0.0000 tstep=1.000e-12 tstop=6.1000000000e-08
+solve v1=2.0000 v2=0.0000 v3=0.0000 tstep=1.000e-12 tstop=8.1000000000e-08
+solve v1=2.0000 v2=0.0000 v3=0.0000 tstep=1.000e-12 tstop=1.0100000000e-07
+solve v1=2.0000 v2=0.0000 v3=0.0000 tstep=1.000e-12 tstop=1.2100000000e-07
+solve v1=2.0000 v2=0.0000 v3=0.0000 tstep=1.000e-12 tstop=1.3100000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-11 tstop=1.3400000000e-07
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5.000e-11 tstop=1.5400000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=1.5500000000e-07
+solve v1=0.0000 v2=0.0000 v3=-0.8000 tstep=1.000e-12 tstop=1.5600000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-11 tstop=1.5700000000e-07
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5.000e-11 tstop=1.7700000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=1.7800000000e-07
+solve v1=0.0000 v2=0.0000 v3=-1.5000 tstep=1.000e-12 tstop=1.8300000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-11 tstop=1.8400000000e-07
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5.000e-11 tstop=2.0400000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=2.0500000000e-07
+solve v1=0.0000 v2=0.0000 v3=-2.5000 tstep=1.000e-12 tstop=2.1500000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-11 tstop=2.1600000000e-07
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5.000e-11 tstop=2.3600000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=2.3700000000e-07
+solve v1=0.0000 v2=0.0000 v3=-3.5000 tstep=1.000e-12 tstop=2.4700000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-11 tstop=2.4800000000e-07
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5.000e-11 tstop=2.6800000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=2.6900000000e-07
+log off
+
+
+go atlas' so it can be run on its own
+# (see nonvolatility_sections/). Logs: CFC_NV_<section>_PROGRAM.log / _HOLD.log
+# No inline comments after solve statements.
+# ============================================================================
+go atlas
+
+mesh space.mult=1.0
+x.mesh loc=0.00 spac=0.010
+x.mesh loc=0.09 spac=0.005
+x.mesh loc=0.10 spac=0.001
+x.mesh loc=0.15 spac=0.001
+x.mesh loc=0.16 spac=0.005
+x.mesh loc=0.20 spac=0.002
+x.mesh loc=0.25 spac=0.005
+x.mesh loc=0.30 spac=0.010
+x.mesh loc=0.34 spac=0.010
+x.mesh loc=0.40 spac=0.005
+x.mesh loc=0.50 spac=0.005
+x.mesh loc=0.55 spac=0.005
+x.mesh loc=0.70 spac=0.010
+
+y.mesh loc=0.00 spac=0.001
+y.mesh loc=0.01 spac=0.001
+y.mesh loc=0.05 spac=0.001
+y.mesh loc=0.10 spac=0.002
+y.mesh loc=0.15 spac=0.002
+y.mesh loc=0.20 spac=0.005
+
+region num=1 material=SiO2    x.min=0.00 x.max=0.10 y.min=0.00 y.max=0.20
+region num=2 material=Silicon x.min=0.10 x.max=0.15 y.min=0.15 y.max=0.20
+region num=3 material=Silicon x.min=0.10 x.max=0.15 y.min=0.10 y.max=0.15
+region num=4 material=Silicon x.min=0.10 x.max=0.15 y.min=0.05 y.max=0.10
+region num=5 material=Silicon x.min=0.10 x.max=0.15 y.min=0.00 y.max=0.05
+region num=6 material=Silicon x.min=0.15 x.max=0.30 y.min=0.00 y.max=0.05
+region num=7 material=SiO2    x.min=0.15 x.max=0.30 y.min=0.05 y.max=0.20
+region num=8 material=SiO2    x.min=0.30 x.max=0.70 y.min=0.00 y.max=0.20
+
+electrode name=bottomX x.min=0.10 x.max=0.15 y.min=0.20 y.max=0.20
+electrode name=topX    x.min=0.10 x.max=0.15 y.min=0.00 y.max=0.00
+electrode name=drainX  x.min=0.25 x.max=0.30 y.min=0.00 y.max=0.00
+
+contact name=bottomX aluminum
+contact name=topX    aluminum
+contact name=drainX  aluminum
+
+doping region=2 p.type conc=1.0e20 uniform
+doping region=3 n.type conc=1.0e10 uniform
+doping region=4 n.type conc=1.0e19 uniform
+doping region=5 n.type conc=1.0e15 uniform
+doping region=6 n.type conc=1.0e15 uniform
+
+# WIDE-GAP STORAGE REGION: region 5 keeps the silicon electron affinity (no barrier to electrons) but has Eg=3.0 eV,
+# so a deep trap (Ec-Et up to ~1.5 eV) can exist inside the gap (silicon would cap it near 0.56 eV).
+material region=5 affinity=4.05 eg300=3.00 egalpha=0.0 egbeta=0.0
+trap region=5 acceptor density=5.0e19 e.level=0.80 degen=1 sign=1.0e-14 sigp=1.0e-14
+
+models srh fermi conmob fldmob print temp=300
+models region=2 bbt.std
+models region=3 bbt.std
+models region=4 bbt.std
+
+method newton autonr trap climit=1.0e-4 itlimit=150 dvmax=0.05
+
+# SECTION E2: WRITE/ERASE WINDOW with a deep trap (Ec-Et=0.8 eV). SET, read, then RESET pulses of growing strength on drainX,
+# a 20 ns read after each. Shows whether the drain can still empty the filament once it holds charge for a long time.
+log outf=CFC_WG_E2.log
+solve init
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5.000e-11 tstop=2.0000000000e-08
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=2.1000000000e-08
+solve v1=2.0000 v2=0.0000 v3=0.0000 tstep=1.000e-12 tstop=4.1000000000e-08
+solve v1=2.0000 v2=0.0000 v3=0.0000 tstep=1.000e-12 tstop=6.1000000000e-08
+solve v1=2.0000 v2=0.0000 v3=0.0000 tstep=1.000e-12 tstop=8.1000000000e-08
+solve v1=2.0000 v2=0.0000 v3=0.0000 tstep=1.000e-12 tstop=1.0100000000e-07
+solve v1=2.0000 v2=0.0000 v3=0.0000 tstep=1.000e-12 tstop=1.2100000000e-07
+solve v1=2.0000 v2=0.0000 v3=0.0000 tstep=1.000e-12 tstop=1.3100000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-11 tstop=1.3400000000e-07
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5.000e-11 tstop=1.5400000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=1.5500000000e-07
+solve v1=0.0000 v2=0.0000 v3=-0.8000 tstep=1.000e-12 tstop=1.5600000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-11 tstop=1.5700000000e-07
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5.000e-11 tstop=1.7700000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=1.7800000000e-07
+solve v1=0.0000 v2=0.0000 v3=-1.5000 tstep=1.000e-12 tstop=1.8300000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-11 tstop=1.8400000000e-07
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5.000e-11 tstop=2.0400000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=2.0500000000e-07
+solve v1=0.0000 v2=0.0000 v3=-2.5000 tstep=1.000e-12 tstop=2.1500000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-11 tstop=2.1600000000e-07
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5.000e-11 tstop=2.3600000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=2.3700000000e-07
+solve v1=0.0000 v2=0.0000 v3=-3.5000 tstep=1.000e-12 tstop=2.4700000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-11 tstop=2.4800000000e-07
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5.000e-11 tstop=2.6800000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=2.6900000000e-07
+log off
+
+
+quit

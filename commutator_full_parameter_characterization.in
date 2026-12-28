@@ -1,0 +1,300 @@
+go atlas
+
+# ============================================================================
+# COMMUTATOR - FULL STANDARD-PARAMETER CHARACTERIZATION SUITE
+# ATLAS 5.28.1.R
+#
+# PURPOSE
+#   Extract the complete standard parameter set that any semiconductor
+#   device paper is expected to report, on the EXACT validated geometry,
+#   doping, trap model and electrode convention already used in every prior
+#   campaign (mesh/region/electrode/doping/trap/models/method blocks below
+#   are copied unchanged from COMMUTATOR_RESET_SET_REVERSIBILITY.in -- do
+#   not edit them without re-validating against the earlier results).
+#
+#   This is a comparison-table deck, not a new physics claim. Every section
+#   below maps to one line a reviewer would expect in a Table-vs-prior-art:
+#
+#     Section A  DC I-V sweeps (all 3 terminals)   -> V_SET, V_RESET,
+#                                                      Ion/Ioff ratio,
+#                                                      switching slope,
+#                                                      on-resistance R_on
+#     Section B  Leakage / OFF-state                -> I_leak (standby power)
+#     Section C  Breakdown voltage (fwd + rev)       -> BV, safe operating
+#                                                       voltage margin
+#     Section D  Small-signal C-V (1 MHz)            -> junction/oxide
+#                                                       capacitance vs bias
+#     Section E  Fine-resolution switching transient -> rise/fall time,
+#                                                       propagation delay
+#     Section F  Power/energy re-extraction          -> E_SET, E_RESET,
+#                                                       E_READ at full
+#                                                       transient resolution
+#                                                       (cross-check vs the
+#                                                       10-cycle protocol)
+#
+#   Terminal convention (unchanged): v1=bottomX (SET), v2=topX (READ),
+#   v3=drainX (RESET).
+#
+#   HONEST SCOPE NOTE FOR THE PAPER: this device is not a transistor, so
+#   terms like "Vth" and "subthreshold slope" below are used in their
+#   general resistive-switching-device sense (switching threshold, the
+#   sharpness of the ON/OFF transition), not the MOSFET inversion sense.
+#   State that explicitly wherever these numbers are tabulated.
+# ============================================================================
+
+mesh space.mult=1.0
+x.mesh loc=0.00 spac=0.010
+x.mesh loc=0.09 spac=0.005
+x.mesh loc=0.10 spac=0.001
+x.mesh loc=0.15 spac=0.001
+x.mesh loc=0.16 spac=0.005
+x.mesh loc=0.20 spac=0.002
+x.mesh loc=0.25 spac=0.005
+x.mesh loc=0.30 spac=0.010
+x.mesh loc=0.34 spac=0.010
+x.mesh loc=0.40 spac=0.005
+x.mesh loc=0.50 spac=0.005
+x.mesh loc=0.55 spac=0.005
+x.mesh loc=0.70 spac=0.010
+
+y.mesh loc=0.00 spac=0.001
+y.mesh loc=0.01 spac=0.001
+y.mesh loc=0.05 spac=0.001
+y.mesh loc=0.10 spac=0.002
+y.mesh loc=0.15 spac=0.002
+y.mesh loc=0.20 spac=0.005
+
+region num=1 material=SiO2    x.min=0.00 x.max=0.10 y.min=0.00 y.max=0.20
+region num=2 material=Silicon x.min=0.10 x.max=0.15 y.min=0.15 y.max=0.20
+region num=3 material=Silicon x.min=0.10 x.max=0.15 y.min=0.10 y.max=0.15
+region num=4 material=Silicon x.min=0.10 x.max=0.15 y.min=0.05 y.max=0.10
+region num=5 material=Silicon x.min=0.10 x.max=0.15 y.min=0.00 y.max=0.05
+region num=6 material=Silicon x.min=0.15 x.max=0.30 y.min=0.00 y.max=0.05
+region num=7 material=SiO2    x.min=0.15 x.max=0.30 y.min=0.05 y.max=0.20
+region num=8 material=SiO2    x.min=0.30 x.max=0.70 y.min=0.00 y.max=0.20
+
+electrode name=bottomX x.min=0.10 x.max=0.15 y.min=0.20 y.max=0.20
+electrode name=topX    x.min=0.10 x.max=0.15 y.min=0.00 y.max=0.00
+electrode name=drainX  x.min=0.25 x.max=0.30 y.min=0.00 y.max=0.00
+
+contact name=bottomX aluminum
+contact name=topX    aluminum
+contact name=drainX  aluminum
+
+doping region=2 p.type conc=1.0e20 uniform
+doping region=3 n.type conc=1.0e10 uniform
+doping region=4 n.type conc=1.0e19 uniform
+doping region=5 n.type conc=1.0e15 uniform
+doping region=6 n.type conc=1.0e15 uniform
+
+trap region=5 acceptor density=5.0e19 e.level=0.40 degen=1 sign=1.0e-14 sigp=1.0e-14
+
+models srh fermi conmob fldmob print
+models region=2 bbt.std
+models region=3 bbt.std
+models region=4 bbt.std
+
+method newton autonr trap climit=1.0e-4 maxtraps=10 itlimit=150 dvmax=0.05
+
+# ============================================================================
+# SECTION A -- DC I-V SWEEPS (all three terminals, device left in HIGH state
+# first so the READ/RESET sweeps characterize the same state your 10-cycle
+# protocol validated). Continuous ramps, not discrete points, so V_SET /
+# V_RESET and the switching slope can be extracted by derivative, not just
+# interpolated between 6 points like the earlier compact model.
+# ============================================================================
+log outf=CFC_A0_PROGRAM_TO_HIGH.log
+solve init
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=2.0e-8
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=4.0e-8
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=6.0e-8
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=8.0e-8
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.0e-7
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.1e-7
+solve v1=0.0 v2=0.0 v3=0.0 tstep=1e-11 tstop=1.13e-7
+save outf=CFC_A0_HIGH_STATE.str
+log off
+
+# A1: topX READ sweep, 0 -> 1.5V, HIGH state  (Ion branch, on-resistance,
+#     switching/transition slope)
+log outf=CFC_A1_READ_SWEEP_HIGH.log
+solve vstep=0.025 vfinal=1.5 name=topX
+log off
+
+# A2: topX READ sweep, 0 -> 1.5V, after RESET (Ioff branch -- reload the
+#     HIGH-state snapshot, RESET it, then sweep so A1/A2 are directly
+#     comparable at the same geometry/state preconditioning)
+log outf=CFC_A2_SET_RESET.log
+solve v1=0.0 v2=0.0 v3=-0.8 tstep=1e-12 tstop=1.14e-7
+solve v1=0.0 v2=0.0 v3=0.0  tstep=1e-11 tstop=1.16e-7
+save outf=CFC_A2_RESET_STATE.str
+log off
+
+log outf=CFC_A2_READ_SWEEP_RESET.log
+solve vstep=0.025 vfinal=1.5 name=topX
+log off
+
+# A3: bottomX (SET-branch) forward sweep, 0 -> 3.0V, from RESET state
+#     -- gives V_SET as the knee in this curve, not just the single
+#     validated +2.0V operating point
+log outf=CFC_A3_BOTTOMX_SET_SWEEP.log
+solve vstep=0.05 vfinal=3.0 name=bottomX
+log off
+
+# A4: drainX (RESET-branch) reverse sweep, 0 -> -2.0V, from HIGH state
+#     -- gives V_RESET as the knee, not just the single validated -0.8V point
+log outf=CFC_A4_PROGRAM_TO_HIGH2.log
+solve init
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=2.0e-8
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=4.0e-8
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=6.0e-8
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=8.0e-8
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.0e-7
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.1e-7
+solve v1=0.0 v2=0.0 v3=0.0 tstep=1e-11 tstop=1.13e-7
+log off
+
+log outf=CFC_A4_DRAINX_RESET_SWEEP.log
+solve vstep=-0.025 vfinal=-2.0 name=drainX
+log off
+
+# ============================================================================
+# SECTION B -- LEAKAGE / OFF-STATE CHARACTERIZATION
+# Long zero-stress hold in the RESET state, reading at low bias only, to
+# confirm the steady-state leakage floor (not a transient artifact).
+# ============================================================================
+log outf=CFC_B_PROGRAM_TO_RESET.log
+solve init
+solve v1=0.0 v2=0.0 v3=-0.8 tstep=1e-12 tstop=1.0e-9
+solve v1=0.0 v2=0.0 v3=0.0  tstep=1e-11 tstop=3.0e-9
+log off
+
+log outf=CFC_B_LEAKAGE_HOLD.log
+solve v1=0.0 v2=0.1 v3=0.0 tstep=1e-9  tstop=1.0e-6
+solve v1=0.0 v2=0.1 v3=0.0 tstep=1e-7  tstop=1.0e-5
+solve v1=0.0 v2=0.1 v3=0.0 tstep=1e-6  tstop=1.0e-4
+solve v1=0.0 v2=0.1 v3=0.0 tstep=1e-5  tstop=1.0e-3
+log off
+
+# ============================================================================
+# SECTION C -- BREAKDOWN VOLTAGE (forward and reverse), each terminal
+# Ramps to deliberately high bias to find where the solver detects runaway
+# current (breakdown) or fails to converge (numerical breakdown proxy).
+# Report whichever comes first; note which one it was.
+# ============================================================================
+log outf=CFC_C1_BOTTOMX_FWD_BREAKDOWN.log
+solve init
+solve vstep=0.1 vfinal=8.0 name=bottomX
+log off
+
+log outf=CFC_C2_DRAINX_REV_BREAKDOWN.log
+solve init
+solve vstep=-0.1 vfinal=-8.0 name=drainX
+log off
+
+log outf=CFC_C3_TOPX_FWD_BREAKDOWN.log
+solve init
+solve vstep=0.1 vfinal=8.0 name=topX
+log off
+
+# ============================================================================
+# SECTION D -- SMALL-SIGNAL CAPACITANCE-VOLTAGE (C-V), 1 MHz
+# Standard AC analysis superimposed on a DC ramp, each of the three
+# terminals in turn, device starting from the validated HIGH state.
+# ============================================================================
+log outf=CFC_D0_PROGRAM_TO_HIGH3.log
+solve init
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=2.0e-8
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=4.0e-8
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=6.0e-8
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=8.0e-8
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.0e-7
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.1e-7
+solve v1=0.0 v2=0.0 v3=0.0 tstep=1e-11 tstop=1.13e-7
+log off
+
+log outf=CFC_D1_CV_TOPX_1MHZ.log
+solve vstep=0.05 vfinal=1.5 name=topX ac freq=1e6
+log off
+
+log outf=CFC_D2_CV_BOTTOMX_1MHZ.log
+solve init
+solve vstep=0.05 vfinal=2.0 name=bottomX ac freq=1e6
+log off
+
+log outf=CFC_D3_CV_DRAINX_1MHZ.log
+solve init
+solve vstep=-0.05 vfinal=-2.0 name=drainX ac freq=1e6
+log off
+
+# ============================================================================
+# SECTION E -- FINE-RESOLUTION SWITCHING TRANSIENT
+# Same SET/RESET/READ protocol as the validated 10-cycle test, but with
+# ~50x finer time steps right at each bias edge, so rise/fall time and
+# propagation delay can be read directly off the transient instead of
+# assumed from the pulse width.
+# ============================================================================
+log outf=CFC_E1_SET_EDGE_FINE.log
+solve init
+solve v1=2.0 v2=0.0 v3=0.0 tstep=2e-14 tstop=2.0e-14
+solve v1=2.0 v2=0.0 v3=0.0 tstep=2e-14 tstop=4.0e-14
+solve v1=2.0 v2=0.0 v3=0.0 tstep=2e-14 tstop=6.0e-14
+solve v1=2.0 v2=0.0 v3=0.0 tstep=2e-14 tstop=8.0e-14
+solve v1=2.0 v2=0.0 v3=0.0 tstep=2e-14 tstop=1.0e-13
+solve v1=2.0 v2=0.0 v3=0.0 tstep=2e-13 tstop=1.2e-13
+solve v1=2.0 v2=0.0 v3=0.0 tstep=2e-13 tstop=1.4e-13
+solve v1=2.0 v2=0.0 v3=0.0 tstep=2e-13 tstop=1.6e-13
+solve v1=2.0 v2=0.0 v3=0.0 tstep=2e-13 tstop=1.8e-13
+solve v1=2.0 v2=0.0 v3=0.0 tstep=2e-13 tstop=2.0e-13
+solve v1=2.0 v2=0.0 v3=0.0 tstep=2e-12 tstop=4.0e-13
+solve v1=2.0 v2=0.0 v3=0.0 tstep=2e-12 tstop=6.0e-13
+solve v1=2.0 v2=0.0 v3=0.0 tstep=2e-12 tstop=8.0e-13
+solve v1=2.0 v2=0.0 v3=0.0 tstep=2e-12 tstop=1.0e-12
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-11 tstop=2.0e-11
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-11 tstop=4.0e-11
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-11 tstop=6.0e-11
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-11 tstop=8.0e-11
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-11 tstop=1.0e-10
+log off
+
+log outf=CFC_E2_RESET_EDGE_FINE.log
+solve v1=0.0 v2=0.0 v3=0.0 tstep=1e-11 tstop=1.13e-7
+solve v1=0.0 v2=0.0 v3=-0.8 tstep=2e-14 tstop=1.1300002e-7
+solve v1=0.0 v2=0.0 v3=-0.8 tstep=2e-14 tstop=1.1300004e-7
+solve v1=0.0 v2=0.0 v3=-0.8 tstep=2e-14 tstop=1.1300006e-7
+solve v1=0.0 v2=0.0 v3=-0.8 tstep=2e-14 tstop=1.1300008e-7
+solve v1=0.0 v2=0.0 v3=-0.8 tstep=2e-14 tstop=1.1300010e-7
+solve v1=0.0 v2=0.0 v3=-0.8 tstep=2e-13 tstop=1.1300030e-7
+solve v1=0.0 v2=0.0 v3=-0.8 tstep=2e-13 tstop=1.1300050e-7
+solve v1=0.0 v2=0.0 v3=-0.8 tstep=2e-13 tstop=1.1300070e-7
+solve v1=0.0 v2=0.0 v3=-0.8 tstep=2e-13 tstop=1.1300090e-7
+solve v1=0.0 v2=0.0 v3=-0.8 tstep=2e-13 tstop=1.1300110e-7
+solve v1=0.0 v2=0.0 v3=-0.8 tstep=2e-12 tstop=1.1300310e-7
+solve v1=0.0 v2=0.0 v3=-0.8 tstep=2e-12 tstop=1.1300510e-7
+solve v1=0.0 v2=0.0 v3=-0.8 tstep=2e-12 tstop=1.1300710e-7
+solve v1=0.0 v2=0.0 v3=-0.8 tstep=2e-12 tstop=1.1300910e-7
+solve v1=0.0 v2=0.0 v3=-0.8 tstep=1e-11 tstop=1.1301910e-7
+log off
+
+# ============================================================================
+# SECTION F -- POWER/ENERGY RE-EXTRACTION AT FULL TRANSIENT RESOLUTION
+# Repeats one full SET->READ->RESET->READ cycle with the fine time steps
+# from Section E, purely so E_SET/E_RESET/E_READ can be re-integrated from
+# high-resolution V*I data as a cross-check against the original 10-cycle
+# protocol's energy numbers already in the paper.
+# ============================================================================
+log outf=CFC_F_FULL_CYCLE_FINE.log
+solve v1=0.0 v2=0.5 v3=0.0 tstep=1e-11 tstop=1.1302910e-7
+save outf=CFC_F_RESET_READ.str
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=2.0e-8
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=4.0e-8
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=6.0e-8
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=8.0e-8
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.0e-7
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.1e-7
+solve v1=0.0 v2=0.5 v3=0.0 tstep=1e-11 tstop=1.13e-7
+save outf=CFC_F_HIGH_READ.str
+log off
+
+log off
+quit

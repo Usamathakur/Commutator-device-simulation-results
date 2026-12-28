@@ -1,0 +1,208 @@
+{
+"O_A1.2_V0.1": {
+"kind": "ohmic",
+"A": 1.2,
+"Vr": 0.1
+},
+"O_A1.2_V0.2": {
+"kind": "ohmic",
+"A": 1.2,
+"Vr": 0.2
+},
+"O_A1.2_V0.3": {
+"kind": "ohmic",
+"A": 1.2,
+"Vr": 0.3
+},
+"O_A1.2_V0.5": {
+"kind": "ohmic",
+"A": 1.2,
+"Vr": 0.5
+},
+"O_A1.6_V0.1": {
+"kind": "ohmic",
+"A": 1.6,
+"Vr": 0.1
+},
+"O_A1.6_V0.2": {
+"kind": "ohmic",
+"A": 1.6,
+"Vr": 0.2
+},
+"O_A1.6_V0.3": {
+"kind": "ohmic",
+"A": 1.6,
+"Vr": 0.3
+},
+"O_A1.6_V0.5": {
+"kind": "ohmic",
+"A": 1.6,
+"Vr": 0.5
+},
+"O_A2.0_V0.1": {
+"kind": "ohmic",
+"A": 2.0,
+"Vr": 0.1
+},
+"O_A2.0_V0.2": {
+"kind": "ohmic",
+"A": 2.0,
+"Vr": 0.2
+},
+"O_A2.0_V0.3": {
+"kind": "ohmic",
+"A": 2.0,
+"Vr": 0.3
+},
+"O_A2.0_V0.5": {
+"kind": "ohmic",
+"A": 2.0,
+"Vr": 0.5
+},
+"O_A2.4_V0.1": {
+"kind": "ohmic",
+"A": 2.4,
+"Vr": 0.1
+},
+"O_A2.4_V0.2": {
+"kind": "ohmic",
+"A": 2.4,
+"Vr": 0.2
+},
+"O_A2.4_V0.3": {
+"kind": "ohmic",
+"A": 2.4,
+"Vr": 0.3
+},
+"O_A2.4_V0.5": {
+"kind": "ohmic",
+"A": 2.4,
+"Vr": 0.5
+},
+"V0_A1.6": {
+"kind": "var",
+"A": 1.6,
+"param": "nom",
+"factor": 1,
+"desc": "nominal"
+},
+"V1_A1.6": {
+"kind": "var",
+"A": 1.6,
+"param": "dop5",
+"factor": 0.5,
+"desc": "n-region doping x0.5"
+},
+"V2_A1.6": {
+"kind": "var",
+"A": 1.6,
+"param": "dop5",
+"factor": 2.0,
+"desc": "n-region doping x2"
+},
+"V3_A1.6": {
+"kind": "var",
+"A": 1.6,
+"param": "dop4",
+"factor": 0.8,
+"desc": "n+ doping x0.8"
+},
+"V4_A1.6": {
+"kind": "var",
+"A": 1.6,
+"param": "dop4",
+"factor": 1.25,
+"desc": "n+ doping x1.25"
+},
+"V5_A1.6": {
+"kind": "var",
+"A": 1.6,
+"param": "ntrap",
+"factor": 0.8,
+"desc": "trap density x0.8"
+},
+"V6_A1.6": {
+"kind": "var",
+"A": 1.6,
+"param": "ntrap",
+"factor": 1.25,
+"desc": "trap density x1.25"
+},
+"V7_A1.6": {
+"kind": "var",
+"A": 1.6,
+"param": "etrap",
+"factor": -0.02,
+"desc": "trap level -20 meV"
+},
+"V8_A1.6": {
+"kind": "var",
+"A": 1.6,
+"param": "etrap",
+"factor": 0.02,
+"desc": "trap level +20 meV"
+},
+"V0_A2.0": {
+"kind": "var",
+"A": 2.0,
+"param": "nom",
+"factor": 1,
+"desc": "nominal"
+},
+"V1_A2.0": {
+"kind": "var",
+"A": 2.0,
+"param": "dop5",
+"factor": 0.5,
+"desc": "n-region doping x0.5"
+},
+"V2_A2.0": {
+"kind": "var",
+"A": 2.0,
+"param": "dop5",
+"factor": 2.0,
+"desc": "n-region doping x2"
+},
+"V3_A2.0": {
+"kind": "var",
+"A": 2.0,
+"param": "dop4",
+"factor": 0.8,
+"desc": "n+ doping x0.8"
+},
+"V4_A2.0": {
+"kind": "var",
+"A": 2.0,
+"param": "dop4",
+"factor": 1.25,
+"desc": "n+ doping x1.25"
+},
+"V5_A2.0": {
+"kind": "var",
+"A": 2.0,
+"param": "ntrap",
+"factor": 0.8,
+"desc": "trap density x0.8"
+},
+"V6_A2.0": {
+"kind": "var",
+"A": 2.0,
+"param": "ntrap",
+"factor": 1.25,
+"desc": "trap density x1.25"
+},
+"V7_A2.0": {
+"kind": "var",
+"A": 2.0,
+"param": "etrap",
+"factor": -0.02,
+"desc": "trap level -20 meV"
+},
+"V8_A2.0": {
+"kind": "var",
+"A": 2.0,
+"param": "etrap",
+"factor": 0.02,
+"desc": "trap level +20 meV"
+}
+}

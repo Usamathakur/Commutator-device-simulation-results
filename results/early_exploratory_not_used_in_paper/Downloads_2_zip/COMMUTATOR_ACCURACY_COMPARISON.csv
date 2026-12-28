@@ -1,0 +1,4 @@
+model,test_accuracy,test_accuracy_percent,accuracy_gap_vs_FP32_pp
+FP32 reference,0.8537,85.37,0.0
+Post-training binary projection,0.1077,10.77,-74.6
+Binary-aware STE fine-tuning,0.8386,83.86,-1.5100000000000002

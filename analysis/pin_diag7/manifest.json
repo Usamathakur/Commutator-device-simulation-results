@@ -1,0 +1,199 @@
+{
+"F1": [
+"after SET (reference)",
+"after RESET -3.5V",
+"hold +1e-06s",
+"hold +1e-05s",
+"hold +1e-04s",
+"hold +1e-03s",
+"hold +1e-02s",
+"hold +1e-01s",
+"hold +1e+00s"
+],
+"Q0": [
+"after SET (reference)",
+"after RESET -3.5V",
+"after PIN topX +2 V 1e-07s",
+"hold +1e-06s",
+"hold +1e-05s",
+"hold +1e-04s",
+"hold +1e-03s",
+"hold +1e-02s"
+],
+"Q1": [
+"after SET (reference)",
+"after RESET -3.5V",
+"after PIN topX +2 V 1e-07s",
+"hold +1e-06s",
+"hold +1e-05s",
+"hold +1e-04s",
+"hold +1e-03s",
+"hold +1e-02s",
+"hold +1e-01s",
+"hold +1e+00s"
+],
+"Q2": [
+"after SET (reference)",
+"after RESET -3.5V",
+"after PIN topX +1.5 V 1e-07s",
+"hold +1e-06s",
+"hold +1e-05s",
+"hold +1e-04s",
+"hold +1e-03s",
+"hold +1e-02s"
+],
+"Q3": [
+"after SET (reference)",
+"after RESET -3.5V",
+"after PIN topX +2.5 V 1e-07s",
+"hold +1e-06s",
+"hold +1e-05s",
+"hold +1e-04s",
+"hold +1e-03s",
+"hold +1e-02s"
+],
+"Q4": [
+"after SET (reference)",
+"after RESET -3.5V",
+"after PIN topX +2 V 1e-08s",
+"hold +1e-06s",
+"hold +1e-05s",
+"hold +1e-04s",
+"hold +1e-03s",
+"hold +1e-02s"
+],
+"Q5": [
+"after SET (reference)",
+"after RESET -3.5V",
+"after PIN topX +2 V 3e-08s",
+"hold +1e-06s",
+"hold +1e-05s",
+"hold +1e-04s",
+"hold +1e-03s",
+"hold +1e-02s"
+],
+"U1": [
+"after SET (reference)",
+"after RESET -3.5V",
+"after PIN +2 V",
+"after UNPIN topX -2 V",
+"hold after unpin +1e-06s",
+"hold after unpin +1e-05s",
+"hold after unpin +1e-04s",
+"hold after unpin +1e-03s",
+"hold after unpin +1e-02s"
+],
+"U2": [
+"after SET (reference)",
+"after RESET -3.5V",
+"after PIN +2 V",
+"after UNPIN bottomX -4 V",
+"hold after unpin +1e-06s",
+"hold after unpin +1e-05s",
+"hold after unpin +1e-04s",
+"hold after unpin +1e-03s",
+"hold after unpin +1e-02s"
+],
+"U3": [
+"after SET (reference)",
+"after RESET -3.5V",
+"after PIN +2 V",
+"after UNPIN drainX +3 V",
+"hold after unpin +1e-06s",
+"hold after unpin +1e-05s",
+"hold after unpin +1e-04s",
+"hold after unpin +1e-03s",
+"hold after unpin +1e-02s"
+],
+"U4": [
+"after SET (reference)",
+"after RESET -3.5V",
+"after PIN +2 V",
+"after UNPIN topX -1 V",
+"hold after unpin +1e-06s",
+"hold after unpin +1e-05s",
+"hold after unpin +1e-04s",
+"hold after unpin +1e-03s",
+"hold after unpin +1e-02s"
+],
+"R1": [
+"after SET (reference)",
+"after RESET -3.5V",
+"after PIN +2 V",
+"read-stress 1 (cumulative 0.1 ms at 0.5 V)",
+"read-stress 2 (cumulative 0.2 ms at 0.5 V)",
+"read-stress 3 (cumulative 0.3 ms at 0.5 V)",
+"read-stress 4 (cumulative 0.4 ms at 0.5 V)",
+"read-stress 5 (cumulative 0.5 ms at 0.5 V)",
+"read-stress 6 (cumulative 0.6 ms at 0.5 V)",
+"read-stress 7 (cumulative 0.7 ms at 0.5 V)",
+"read-stress 8 (cumulative 0.8 ms at 0.5 V)",
+"read-stress 9 (cumulative 0.9 ms at 0.5 V)",
+"read-stress 10 (cumulative 1.0 ms at 0.5 V)"
+],
+"L2": [
+"c1 after UNPIN/RESET",
+"c1 +10us",
+"c1 after PIN",
+"c1 +10us",
+"c2 after UNPIN/RESET",
+"c2 +10us",
+"c2 after PIN",
+"c2 +10us",
+"c3 after UNPIN/RESET",
+"c3 +10us",
+"c3 after PIN",
+"c3 +10us",
+"c4 after UNPIN/RESET",
+"c4 +10us",
+"c4 after PIN",
+"c4 +10us"
+],
+"T1": [
+"after SET (reference)",
+"after RESET -3.5V",
+"hold 350K +1e-06s",
+"hold 350K +1e-05s",
+"hold 350K +1e-04s",
+"hold 350K +1e-03s",
+"hold 350K +1e-02s"
+],
+"T2": [
+"after SET (reference)",
+"after RESET -3.5V",
+"hold 400K +1e-06s",
+"hold 400K +1e-05s",
+"hold 400K +1e-04s",
+"hold 400K +1e-03s",
+"hold 400K +1e-02s"
+],
+"T3": [
+"after SET (reference)",
+"after RESET -3.5V",
+"hold 450K +1e-06s",
+"hold 450K +1e-05s",
+"hold 450K +1e-04s",
+"hold 450K +1e-03s",
+"hold 450K +1e-02s"
+],
+"T4": [
+"after SET (reference)",
+"after RESET -3.5V",
+"after PIN topX +2 V 1e-07s",
+"hold +1e-06s",
+"hold +1e-05s",
+"hold +1e-04s",
+"hold +1e-03s",
+"hold +1e-02s"
+],
+"T5": [
+"after SET (reference)",
+"after RESET -3.5V",
+"after PIN topX +2 V 1e-07s",
+"hold +1e-06s",
+"hold +1e-05s",
+"hold +1e-04s",
+"hold +1e-03s",
+"hold +1e-02s"
+]
+}

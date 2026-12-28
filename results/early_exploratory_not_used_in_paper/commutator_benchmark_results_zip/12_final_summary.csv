@@ -1,0 +1,14 @@
+metric,value,unit,status
+TCAD I_HIGH @ 0.3 V,8.22e-09,A/um,TCAD-backed
+TCAD I_LOW @ 0.3 V,-2.68e-07,A/um,TCAD-backed
+TCAD |I_LOW| / |I_HIGH|,32.60340632603406,x,TCAD-backed at 0.3 V
+State classification threshold,4.693570069786963e-08,A/um,derived from TCAD currents
+Average bare read energy,0.41433000000000003,fJ/MAC,device-level model
+HIGH write energy/device,969.0,fJ,device-level model
+LOW write energy/device,0.0413,fJ,device-level model
+Reference ResNet-18 final accuracy,59.36,%,measured Colab training
+Best Commutator representation accuracy,59.209999999999994,%,post-training emulation
+Common-network parameter count,11227812.0,parameters,software model
+1k Commutator parameter tiles,11228.0,tiles,architecture projection
+10k Commutator parameter tiles,1123.0,tiles,architecture projection
+1M Commutator parameter tiles,12.0,tiles,architecture projection

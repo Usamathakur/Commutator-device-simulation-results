@@ -1,0 +1,277 @@
+go atlas
+
+# ============================================================
+# COMMUTATOR - UNIFICATION TEST v2 (CORRECTED METHODOLOGY)
+#
+# Fixes applied relative to commutator_unification_retention_disturb_test.in:
+#
+#   1. CAMPAIGN I (SET magnitude ladder): now a SINGLE FLAT PULSE per
+#      magnitude (no internal 4-step ramp), fixed 100ns duration --
+#      matching the exact methodology of Campaign E's duration/pulse-
+#      count sweeps, so magnitude is now the ONLY variable changing.
+#
+#   2. ALL READS now use topX at +0.5V, single step -- matching the
+#      established Campaign C/F/G/H protocol exactly, so these new
+#      numbers are directly comparable to the numbers already in the
+#      manuscript. (v1 run used a bottomX 0.1-0.4V ramp read, which
+#      was a methodology mismatch -- corrected here.)
+#
+#   3. CAMPAIGN J (retention): same fix (topX read) plus two extra
+#      duration points (300ns, 3us) bracketing the ~1.8us SRH
+#      emission time constant computed for this trap (0.40eV,
+#      sign=sigp=1e-14), to better resolve the non-monotonic
+#      crossover seen in the v1 run.
+#
+#   4. CAMPAIGN K (disturb): REDESIGNED with a real control. For the
+#      same total elapsed time T=40ns after SET:
+#        K-CONTROL: hold at ZERO bias for T, single READ at the end.
+#        K-REPEATED: 20 consecutive READS (topX, 0.5V) spaced evenly
+#          across the same T, no idle gap.
+#      If reading itself disturbs the state, K-REPEATED's final
+#      value should differ from K-CONTROL's single read. If they
+#      match, the v1 "decay" was just elapsed-time relaxation, not
+#      read disturb.
+#
+# Geometry/doping/trap/models/method identical to
+# commutator_drain_reset_test.in (canonical: bbt.std on, trap
+# density=5.0e19, e.level=0.40) for direct comparability.
+# ============================================================
+
+mesh space.mult=1.0
+
+x.mesh loc=0.00 spac=0.010
+x.mesh loc=0.09 spac=0.005
+x.mesh loc=0.10 spac=0.001
+x.mesh loc=0.15 spac=0.001
+x.mesh loc=0.16 spac=0.005
+x.mesh loc=0.25 spac=0.005
+x.mesh loc=0.30 spac=0.010
+x.mesh loc=0.34 spac=0.010
+x.mesh loc=0.40 spac=0.005
+x.mesh loc=0.50 spac=0.005
+x.mesh loc=0.55 spac=0.005
+x.mesh loc=0.70 spac=0.010
+
+y.mesh loc=0.00 spac=0.001
+y.mesh loc=0.01 spac=0.001
+y.mesh loc=0.05 spac=0.001
+y.mesh loc=0.10 spac=0.002
+y.mesh loc=0.15 spac=0.002
+y.mesh loc=0.20 spac=0.005
+
+region num=1 material=SiO2    x.min=0.00 x.max=0.10 y.min=0.00 y.max=0.20
+region num=2 material=Silicon x.min=0.10 x.max=0.15 y.min=0.15 y.max=0.20
+region num=3 material=Silicon x.min=0.10 x.max=0.15 y.min=0.10 y.max=0.15
+region num=4 material=Silicon x.min=0.10 x.max=0.15 y.min=0.05 y.max=0.10
+region num=5 material=Silicon x.min=0.10 x.max=0.15 y.min=0.00 y.max=0.05
+region num=6 material=Silicon x.min=0.15 x.max=0.30 y.min=0.00 y.max=0.05
+region num=7 material=SiO2    x.min=0.15 x.max=0.30 y.min=0.05 y.max=0.20
+region num=8 material=SiO2    x.min=0.30 x.max=0.70 y.min=0.00 y.max=0.20
+
+electrode name=bottomX x.min=0.10 x.max=0.15 y.min=0.20 y.max=0.20
+electrode name=topX    x.min=0.10 x.max=0.15 y.min=0.00 y.max=0.00
+electrode name=drainX  x.min=0.25 x.max=0.30 y.min=0.00 y.max=0.00
+
+contact name=bottomX aluminum
+contact name=topX aluminum
+contact name=drainX aluminum
+
+doping region=2 p.type conc=1.0e20 uniform
+doping region=3 n.type conc=1.0e10 uniform
+doping region=4 n.type conc=1.0e19 uniform
+doping region=5 n.type conc=1.0e15 uniform
+doping region=6 n.type conc=1.0e15 uniform
+
+trap region=5 acceptor density=5.0e19 e.level=0.40 degen=1 sign=1.0e-14 sigp=1.0e-14
+
+models srh fermi conmob fldmob print
+models region=2 bbt.std
+models region=3 bbt.std
+models region=4 bbt.std
+
+method newton autonr trap climit=1e-4 maxtraps=20 itlimit=100 dvmax=0.05
+
+log outf=commutator_unification_v2.log
+
+
+# ============================================================
+# CAMPAIGN I': SET MAGNITUDE LADDER (single flat 100ns pulse, topX read)
+# ============================================================
+
+solve init
+solve v1=0.500 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.000e-07
+save outf=CIp_L01_SET_0p5V_PROGRAM.str
+solve v1=0.0 v2=0.5 v3=0.0 tstep=1e-11 tstop=1.020e-07
+save outf=CIp_L01_SET_0p5V_READ.str
+
+solve init
+solve v1=1.000 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.000e-07
+save outf=CIp_L02_SET_1p0V_PROGRAM.str
+solve v1=0.0 v2=0.5 v3=0.0 tstep=1e-11 tstop=1.020e-07
+save outf=CIp_L02_SET_1p0V_READ.str
+
+solve init
+solve v1=1.500 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.000e-07
+save outf=CIp_L03_SET_1p5V_PROGRAM.str
+solve v1=0.0 v2=0.5 v3=0.0 tstep=1e-11 tstop=1.020e-07
+save outf=CIp_L03_SET_1p5V_READ.str
+
+solve init
+solve v1=2.000 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.000e-07
+save outf=CIp_L04_SET_2p0V_PROGRAM.str
+solve v1=0.0 v2=0.5 v3=0.0 tstep=1e-11 tstop=1.020e-07
+save outf=CIp_L04_SET_2p0V_READ.str
+
+solve init
+solve v1=2.500 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.000e-07
+save outf=CIp_L05_SET_2p5V_PROGRAM.str
+solve v1=0.0 v2=0.5 v3=0.0 tstep=1e-11 tstop=1.020e-07
+save outf=CIp_L05_SET_2p5V_READ.str
+
+solve init
+solve v1=3.000 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.000e-07
+save outf=CIp_L06_SET_3p0V_PROGRAM.str
+solve v1=0.0 v2=0.5 v3=0.0 tstep=1e-11 tstop=1.020e-07
+save outf=CIp_L06_SET_3p0V_READ.str
+
+solve init
+solve v1=3.500 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.000e-07
+save outf=CIp_L07_SET_3p5V_PROGRAM.str
+solve v1=0.0 v2=0.5 v3=0.0 tstep=1e-11 tstop=1.020e-07
+save outf=CIp_L07_SET_3p5V_READ.str
+
+solve init
+solve v1=4.000 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.000e-07
+save outf=CIp_L08_SET_4p0V_PROGRAM.str
+solve v1=0.0 v2=0.5 v3=0.0 tstep=1e-11 tstop=1.020e-07
+save outf=CIp_L08_SET_4p0V_READ.str
+
+
+# ============================================================
+# CAMPAIGN J': RETENTION TIME SWEEP (topX read; finer near 1-10us)
+# ============================================================
+
+solve init
+solve v1=2.000 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.000e-07
+save outf=CJp_T01_1ns_SET.str
+solve v1=0.0 v2=0.0 v3=0.0 tstep=2.000000e-11 tstop=1.010000e-07
+save outf=CJp_T01_1ns_HOLD.str
+solve v1=0.0 v2=0.5 v3=0.0 tstep=1e-11 tstop=1.010100e-07
+save outf=CJp_T01_1ns_READ.str
+
+solve init
+solve v1=2.000 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.000e-07
+save outf=CJp_T02_10ns_SET.str
+solve v1=0.0 v2=0.0 v3=0.0 tstep=2.000000e-10 tstop=1.100000e-07
+save outf=CJp_T02_10ns_HOLD.str
+solve v1=0.0 v2=0.5 v3=0.0 tstep=1e-11 tstop=1.100200e-07
+save outf=CJp_T02_10ns_READ.str
+
+solve init
+solve v1=2.000 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.000e-07
+save outf=CJp_T03_100ns_SET.str
+solve v1=0.0 v2=0.0 v3=0.0 tstep=2.000000e-09 tstop=2.000000e-07
+save outf=CJp_T03_100ns_HOLD.str
+solve v1=0.0 v2=0.5 v3=0.0 tstep=1e-11 tstop=2.002000e-07
+save outf=CJp_T03_100ns_READ.str
+
+solve init
+solve v1=2.000 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.000e-07
+save outf=CJp_T04_300ns_SET.str
+solve v1=0.0 v2=0.0 v3=0.0 tstep=6.000000e-09 tstop=4.000000e-07
+save outf=CJp_T04_300ns_HOLD.str
+solve v1=0.0 v2=0.5 v3=0.0 tstep=1e-11 tstop=4.006000e-07
+save outf=CJp_T04_300ns_READ.str
+
+solve init
+solve v1=2.000 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.000e-07
+save outf=CJp_T05_1us_SET.str
+solve v1=0.0 v2=0.0 v3=0.0 tstep=2.000000e-08 tstop=1.100000e-06
+save outf=CJp_T05_1us_HOLD.str
+solve v1=0.0 v2=0.5 v3=0.0 tstep=1e-11 tstop=1.102000e-06
+save outf=CJp_T05_1us_READ.str
+
+solve init
+solve v1=2.000 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.000e-07
+save outf=CJp_T06_3us_SET.str
+solve v1=0.0 v2=0.0 v3=0.0 tstep=6.000000e-08 tstop=3.100000e-06
+save outf=CJp_T06_3us_HOLD.str
+solve v1=0.0 v2=0.5 v3=0.0 tstep=1e-11 tstop=3.106000e-06
+save outf=CJp_T06_3us_READ.str
+
+solve init
+solve v1=2.000 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.000e-07
+save outf=CJp_T07_10us_SET.str
+solve v1=0.0 v2=0.0 v3=0.0 tstep=2.000000e-07 tstop=1.010000e-05
+save outf=CJp_T07_10us_HOLD.str
+solve v1=0.0 v2=0.5 v3=0.0 tstep=1e-11 tstop=1.012000e-05
+save outf=CJp_T07_10us_READ.str
+
+solve init
+solve v1=2.000 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.000e-07
+save outf=CJp_T08_100us_SET.str
+solve v1=0.0 v2=0.0 v3=0.0 tstep=2.000000e-06 tstop=1.001000e-04
+save outf=CJp_T08_100us_HOLD.str
+solve v1=0.0 v2=0.5 v3=0.0 tstep=1e-11 tstop=1.003000e-04
+save outf=CJp_T08_100us_READ.str
+
+
+# ============================================================
+# CAMPAIGN K': READ-DISTURB WITH CONTROL (T=40ns after SET)
+# ============================================================
+
+solve init
+solve v1=2.000 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.000e-07
+save outf=KCp_00_SET.str
+solve v1=0.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.400e-07
+save outf=KCp_01_IDLE_40ns.str
+solve v1=0.0 v2=0.5 v3=0.0 tstep=1e-11 tstop=1.402e-07
+save outf=KCp_02_READ_CONTROL.str
+
+solve init
+solve v1=2.000 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.000e-07
+save outf=KRp_00_SET.str
+solve v1=0.0 v2=0.5 v3=0.0 tstep=1e-11 tstop=1.020000e-07
+save outf=KRp_READ_01.str
+solve v1=0.0 v2=0.5 v3=0.0 tstep=1e-11 tstop=1.040000e-07
+save outf=KRp_READ_02.str
+solve v1=0.0 v2=0.5 v3=0.0 tstep=1e-11 tstop=1.060000e-07
+save outf=KRp_READ_03.str
+solve v1=0.0 v2=0.5 v3=0.0 tstep=1e-11 tstop=1.080000e-07
+save outf=KRp_READ_04.str
+solve v1=0.0 v2=0.5 v3=0.0 tstep=1e-11 tstop=1.100000e-07
+save outf=KRp_READ_05.str
+solve v1=0.0 v2=0.5 v3=0.0 tstep=1e-11 tstop=1.120000e-07
+save outf=KRp_READ_06.str
+solve v1=0.0 v2=0.5 v3=0.0 tstep=1e-11 tstop=1.140000e-07
+save outf=KRp_READ_07.str
+solve v1=0.0 v2=0.5 v3=0.0 tstep=1e-11 tstop=1.160000e-07
+save outf=KRp_READ_08.str
+solve v1=0.0 v2=0.5 v3=0.0 tstep=1e-11 tstop=1.180000e-07
+save outf=KRp_READ_09.str
+solve v1=0.0 v2=0.5 v3=0.0 tstep=1e-11 tstop=1.200000e-07
+save outf=KRp_READ_10.str
+solve v1=0.0 v2=0.5 v3=0.0 tstep=1e-11 tstop=1.220000e-07
+save outf=KRp_READ_11.str
+solve v1=0.0 v2=0.5 v3=0.0 tstep=1e-11 tstop=1.240000e-07
+save outf=KRp_READ_12.str
+solve v1=0.0 v2=0.5 v3=0.0 tstep=1e-11 tstop=1.260000e-07
+save outf=KRp_READ_13.str
+solve v1=0.0 v2=0.5 v3=0.0 tstep=1e-11 tstop=1.280000e-07
+save outf=KRp_READ_14.str
+solve v1=0.0 v2=0.5 v3=0.0 tstep=1e-11 tstop=1.300000e-07
+save outf=KRp_READ_15.str
+solve v1=0.0 v2=0.5 v3=0.0 tstep=1e-11 tstop=1.320000e-07
+save outf=KRp_READ_16.str
+solve v1=0.0 v2=0.5 v3=0.0 tstep=1e-11 tstop=1.340000e-07
+save outf=KRp_READ_17.str
+solve v1=0.0 v2=0.5 v3=0.0 tstep=1e-11 tstop=1.360000e-07
+save outf=KRp_READ_18.str
+solve v1=0.0 v2=0.5 v3=0.0 tstep=1e-11 tstop=1.380000e-07
+save outf=KRp_READ_19.str
+solve v1=0.0 v2=0.5 v3=0.0 tstep=1e-11 tstop=1.400000e-07
+save outf=KRp_READ_20.str
+
+
+log off
+quit

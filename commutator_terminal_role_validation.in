@@ -1,0 +1,522 @@
+go atlas
+
+# ============================================================
+# COMMUTATOR - TERMINAL ROLE VALIDATION (CORRECTED ASSIGNMENT)
+#
+# PURPOSE
+#   The prior deck used v1(bottom)=SET/RESET and v2(top)=READ --
+#   the ORIGINAL project convention. That is NOT the architecture
+#   described: bottom=inject+binary read, top=SET/RESET,
+#   drain=lateral pull/push. This deck tests the CORRECT
+#   assignment before committing more compute time.
+#
+#   Terminal roles tested here:
+#     v1 (bottomX): PIN/BTBT injection (+3.5V) AND binary read (+0.5V)
+#     v2 (topX):    SET (+2.0V) / RESET (-2.0V)
+#     v3 (drainX):  lateral pull (+V) / push (-V)
+#
+# PHYSICS: same corrected settings as the last deck --
+#   bbt.std enabled on regions 2/3/4, trap density=5.0e19,
+#   matching the original characterization deck.
+#
+# No solve init anywhere -- continuous trap-state history.
+# ============================================================
+
+
+# ============================================================
+# 1. MESH  (identical to all prior decks)
+# ============================================================
+
+mesh space.mult=1.0
+
+x.mesh loc=0.00 spac=0.010
+x.mesh loc=0.09 spac=0.005
+x.mesh loc=0.10 spac=0.001
+x.mesh loc=0.15 spac=0.001
+x.mesh loc=0.16 spac=0.005
+x.mesh loc=0.25 spac=0.005
+x.mesh loc=0.30 spac=0.010
+
+x.mesh loc=0.34 spac=0.010
+x.mesh loc=0.40 spac=0.005
+x.mesh loc=0.50 spac=0.005
+x.mesh loc=0.55 spac=0.005
+x.mesh loc=0.70 spac=0.010
+
+y.mesh loc=0.00 spac=0.001
+y.mesh loc=0.01 spac=0.001
+y.mesh loc=0.05 spac=0.001
+y.mesh loc=0.10 spac=0.002
+y.mesh loc=0.15 spac=0.002
+y.mesh loc=0.20 spac=0.005
+
+
+# ============================================================
+# 2. DEVICE GEOMETRY  (identical to all prior decks)
+# ============================================================
+
+region num=1 material=SiO2 \
+x.min=0.00 x.max=0.10 \
+y.min=0.00 y.max=0.20
+
+region num=2 material=Silicon \
+x.min=0.10 x.max=0.15 \
+y.min=0.15 y.max=0.20
+
+region num=3 material=Silicon \
+x.min=0.10 x.max=0.15 \
+y.min=0.10 y.max=0.15
+
+region num=4 material=Silicon \
+x.min=0.10 x.max=0.15 \
+y.min=0.05 y.max=0.10
+
+region num=5 material=Silicon \
+x.min=0.10 x.max=0.15 \
+y.min=0.00 y.max=0.05
+
+region num=6 material=Silicon \
+x.min=0.15 x.max=0.30 \
+y.min=0.00 y.max=0.05
+
+region num=7 material=SiO2 \
+x.min=0.15 x.max=0.30 \
+y.min=0.05 y.max=0.20
+
+region num=8 material=SiO2 \
+x.min=0.30 x.max=0.70 \
+y.min=0.00 y.max=0.20
+
+
+# ============================================================
+# 3. ELECTRODES  (identical to all prior decks)
+# ============================================================
+
+electrode name=bottomX \
+x.min=0.10 x.max=0.15 \
+y.min=0.20 y.max=0.20
+
+electrode name=topX \
+x.min=0.10 x.max=0.15 \
+y.min=0.00 y.max=0.00
+
+electrode name=drainX \
+x.min=0.25 x.max=0.30 \
+y.min=0.00 y.max=0.00
+
+
+# ============================================================
+# 4. CONTACTS
+# ============================================================
+
+contact name=bottomX aluminum
+contact name=topX aluminum
+contact name=drainX aluminum
+
+
+# ============================================================
+# 5. DOPING  (identical to all prior decks)
+# ============================================================
+
+doping region=2 p.type conc=1.0e20 uniform
+doping region=3 n.type conc=1.0e10 uniform
+doping region=4 n.type conc=1.0e19 uniform
+doping region=5 n.type conc=1.0e15 uniform
+doping region=6 n.type conc=1.0e15 uniform
+
+
+# ============================================================
+# 6. ACTIVE TRAP  (matches original characterization deck)
+# ============================================================
+
+trap region=5 \
+acceptor \
+density=5.0e19 \
+e.level=0.40 \
+degen=1 \
+sign=1.0e-14 \
+sigp=1.0e-14
+
+
+# ============================================================
+# 7. PHYSICAL MODELS  (matches original characterization deck)
+# ============================================================
+
+models srh fermi conmob fldmob print
+
+models region=2 bbt.std
+models region=3 bbt.std
+models region=4 bbt.std
+
+
+# ============================================================
+# 8. NUMERICAL METHOD
+# ============================================================
+
+method newton \
+autonr \
+trap \
+climit=1e-4 \
+maxtraps=20 \
+itlimit=100 \
+dvmax=0.05
+
+
+# ============================================================
+# 9. INITIAL EQUILIBRIUM
+# ============================================================
+
+solve init
+
+
+# ============================================================
+# 10. LOG
+# ============================================================
+
+log outf=commutator_terminal_role_validation.log
+
+
+# ============================================================
+# 11. BASELINE BOTTOM READ  (t = 0 -> 12ns)
+#     v1=0.5V (bottom read, per corrected role), v2=0, v3=0
+# ============================================================
+
+solve \
+v1=0.5 v2=0.0 v3=0.0 \
+tstep=1e-11 \
+tstop=1.2e-8
+
+save outf=TRV_00_BASELINE_BOTTOM_READ.str
+
+solve \
+v1=0.0 v2=0.0 v3=0.0 \
+tstep=1e-11 \
+tstop=1.4e-8
+
+
+# ============================================================
+# PART A: BOTTOM INJECTION TEST
+#   Large forward v1 (+3.5V, matching the proven injection
+#   voltage from the original characterization deck) to test
+#   carrier injection through PIN/BTBT specifically, distinct
+#   from the small-signal v1=0.5V read use of the same terminal.
+# ============================================================
+
+# --- BOTTOM INJECT +3.5V ---
+solve \
+v1=3.50 v2=0.00 v3=0.00 \
+tstep=1e-12 \
+tstop=1.50000e-08
+
+save outf=TRV_A_INJECT_ACT.str
+
+solve \
+v1=0.50 v2=0.0 v3=0.0 \
+tstep=1e-11 \
+tstop=1.70000e-08
+
+save outf=TRV_A_INJECT_READ.str
+
+solve \
+v1=0.0 v2=0.0 v3=0.0 \
+tstep=1e-11 \
+tstop=1.80000e-08
+
+# ============================================================
+# PART B: TOP SET/RESET TEST (corrected terminal assignment)
+#   v2 (top) now drives SET/RESET; v1 (bottom) is used only
+#   for the small-signal binary read between steps.
+# ============================================================
+
+# --- TOP SET +2.0V (cycle 1) ---
+solve \
+v1=0.00 v2=2.00 v3=0.00 \
+tstep=1e-12 \
+tstop=1.90000e-08
+
+save outf=TRV_B1_SET_ACT.str
+
+solve \
+v1=0.50 v2=0.0 v3=0.0 \
+tstep=1e-11 \
+tstop=2.10000e-08
+
+save outf=TRV_B1_SET_READ.str
+
+solve \
+v1=0.0 v2=0.0 v3=0.0 \
+tstep=1e-11 \
+tstop=2.20000e-08
+
+# --- TOP RESET -2.0V (cycle 1) ---
+solve \
+v1=0.00 v2=-2.00 v3=0.00 \
+tstep=1e-12 \
+tstop=2.30000e-08
+
+save outf=TRV_B2_RESET_ACT.str
+
+solve \
+v1=0.50 v2=0.0 v3=0.0 \
+tstep=1e-11 \
+tstop=2.50000e-08
+
+save outf=TRV_B2_RESET_READ.str
+
+solve \
+v1=0.0 v2=0.0 v3=0.0 \
+tstep=1e-11 \
+tstop=2.60000e-08
+
+# --- TOP SET +2.0V (cycle 2 -- reversibility check) ---
+solve \
+v1=0.00 v2=2.00 v3=0.00 \
+tstep=1e-12 \
+tstop=2.70000e-08
+
+save outf=TRV_B3_SET2_ACT.str
+
+solve \
+v1=0.50 v2=0.0 v3=0.0 \
+tstep=1e-11 \
+tstop=2.90000e-08
+
+save outf=TRV_B3_SET2_READ.str
+
+solve \
+v1=0.0 v2=0.0 v3=0.0 \
+tstep=1e-11 \
+tstop=3.00000e-08
+
+# --- TOP RESET -2.0V (cycle 2) ---
+solve \
+v1=0.00 v2=-2.00 v3=0.00 \
+tstep=1e-12 \
+tstop=3.10000e-08
+
+save outf=TRV_B4_RESET2_ACT.str
+
+solve \
+v1=0.50 v2=0.0 v3=0.0 \
+tstep=1e-11 \
+tstop=3.30000e-08
+
+save outf=TRV_B4_RESET2_READ.str
+
+solve \
+v1=0.0 v2=0.0 v3=0.0 \
+tstep=1e-11 \
+tstop=3.40000e-08
+
+# --- TOP SET +2.0V (cycle 3) ---
+solve \
+v1=0.00 v2=2.00 v3=0.00 \
+tstep=1e-12 \
+tstop=3.50000e-08
+
+save outf=TRV_B5_SET3_ACT.str
+
+solve \
+v1=0.50 v2=0.0 v3=0.0 \
+tstep=1e-11 \
+tstop=3.70000e-08
+
+save outf=TRV_B5_SET3_READ.str
+
+solve \
+v1=0.0 v2=0.0 v3=0.0 \
+tstep=1e-11 \
+tstop=3.80000e-08
+
+# ============================================================
+# PART C: LATERAL (DRAIN) PULL/PUSH TEST
+#   With the device left in the SET state from Part B, test
+#   whether the drain independently modulates the state.
+# ============================================================
+
+# --- LATERAL PULL v3=+0.5V ---
+solve \
+v1=0.00 v2=0.00 v3=0.50 \
+tstep=1e-12 \
+tstop=3.90000e-08
+
+save outf=TRV_C_PULL_01_ACT.str
+
+solve \
+v1=0.50 v2=0.0 v3=0.0 \
+tstep=1e-11 \
+tstop=4.10000e-08
+
+save outf=TRV_C_PULL_01_READ.str
+
+solve \
+v1=0.0 v2=0.0 v3=0.0 \
+tstep=1e-11 \
+tstop=4.20000e-08
+
+# --- LATERAL PULL v3=+1.0V ---
+solve \
+v1=0.00 v2=0.00 v3=1.00 \
+tstep=1e-12 \
+tstop=4.30000e-08
+
+save outf=TRV_C_PULL_02_ACT.str
+
+solve \
+v1=0.50 v2=0.0 v3=0.0 \
+tstep=1e-11 \
+tstop=4.50000e-08
+
+save outf=TRV_C_PULL_02_READ.str
+
+solve \
+v1=0.0 v2=0.0 v3=0.0 \
+tstep=1e-11 \
+tstop=4.60000e-08
+
+# --- LATERAL PULL v3=+1.5V ---
+solve \
+v1=0.00 v2=0.00 v3=1.50 \
+tstep=1e-12 \
+tstop=4.70000e-08
+
+save outf=TRV_C_PULL_03_ACT.str
+
+solve \
+v1=0.50 v2=0.0 v3=0.0 \
+tstep=1e-11 \
+tstop=4.90000e-08
+
+save outf=TRV_C_PULL_03_READ.str
+
+solve \
+v1=0.0 v2=0.0 v3=0.0 \
+tstep=1e-11 \
+tstop=5.00000e-08
+
+# --- LATERAL PULL v3=+2.0V ---
+solve \
+v1=0.00 v2=0.00 v3=2.00 \
+tstep=1e-12 \
+tstop=5.10000e-08
+
+save outf=TRV_C_PULL_04_ACT.str
+
+solve \
+v1=0.50 v2=0.0 v3=0.0 \
+tstep=1e-11 \
+tstop=5.30000e-08
+
+save outf=TRV_C_PULL_04_READ.str
+
+solve \
+v1=0.0 v2=0.0 v3=0.0 \
+tstep=1e-11 \
+tstop=5.40000e-08
+
+# --- LATERAL PUSH v3=-0.5V ---
+solve \
+v1=0.00 v2=0.00 v3=-0.50 \
+tstep=1e-12 \
+tstop=5.50000e-08
+
+save outf=TRV_C_PUSH_01_ACT.str
+
+solve \
+v1=0.50 v2=0.0 v3=0.0 \
+tstep=1e-11 \
+tstop=5.70000e-08
+
+save outf=TRV_C_PUSH_01_READ.str
+
+solve \
+v1=0.0 v2=0.0 v3=0.0 \
+tstep=1e-11 \
+tstop=5.80000e-08
+
+# --- LATERAL PUSH v3=-1.0V ---
+solve \
+v1=0.00 v2=0.00 v3=-1.00 \
+tstep=1e-12 \
+tstop=5.90000e-08
+
+save outf=TRV_C_PUSH_02_ACT.str
+
+solve \
+v1=0.50 v2=0.0 v3=0.0 \
+tstep=1e-11 \
+tstop=6.10000e-08
+
+save outf=TRV_C_PUSH_02_READ.str
+
+solve \
+v1=0.0 v2=0.0 v3=0.0 \
+tstep=1e-11 \
+tstop=6.20000e-08
+
+# --- LATERAL PUSH v3=-1.5V ---
+solve \
+v1=0.00 v2=0.00 v3=-1.50 \
+tstep=1e-12 \
+tstop=6.30000e-08
+
+save outf=TRV_C_PUSH_03_ACT.str
+
+solve \
+v1=0.50 v2=0.0 v3=0.0 \
+tstep=1e-11 \
+tstop=6.50000e-08
+
+save outf=TRV_C_PUSH_03_READ.str
+
+solve \
+v1=0.0 v2=0.0 v3=0.0 \
+tstep=1e-11 \
+tstop=6.60000e-08
+
+# --- LATERAL PUSH v3=-2.0V ---
+solve \
+v1=0.00 v2=0.00 v3=-2.00 \
+tstep=1e-12 \
+tstop=6.70000e-08
+
+save outf=TRV_C_PUSH_04_ACT.str
+
+solve \
+v1=0.50 v2=0.0 v3=0.0 \
+tstep=1e-11 \
+tstop=6.90000e-08
+
+save outf=TRV_C_PUSH_04_READ.str
+
+solve \
+v1=0.0 v2=0.0 v3=0.0 \
+tstep=1e-11 \
+tstop=7.00000e-08
+
+# ============================================================
+# PART D: RETENTION CHECK (1us hold, bottom read)
+# ============================================================
+
+solve \
+v1=0.0 v2=0.0 v3=0.0 \
+tstep=1e-10 \
+tstop=1.07000e-06
+
+save outf=TRV_D_RETENTION_HOLD.str
+
+solve \
+v1=0.5 v2=0.0 v3=0.0 \
+tstep=1e-11 \
+tstop=1.07200e-06
+
+save outf=TRV_D_RETENTION_READ.str
+
+
+# ============================================================
+# CLOSE LOG
+# ============================================================
+
+log off
+
+quit

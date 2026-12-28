@@ -1,0 +1,169 @@
+{
+"F0": [
+"after SET (reference)",
+"after RESET -3.5V",
+"hold after RESET +1e-06s",
+"hold after RESET +1e-05s",
+"hold after RESET +1e-04s",
+"hold after RESET +1e-03s",
+"hold after RESET +1e-02s"
+],
+"S1": [
+"after SET (reference)",
+"after RESET -3.5V",
+"after ERASE bottomX -2.5 V 3e-08s",
+"hold after erase (NO second SET) +1e-06s",
+"hold after erase (NO second SET) +1e-05s",
+"hold after erase (NO second SET) +1e-04s",
+"hold after erase (NO second SET) +1e-03s",
+"hold after erase (NO second SET) +1e-02s"
+],
+"S2": [
+"after SET (reference)",
+"after RESET -3.5V",
+"after ERASE bottomX -3 V 1e-08s",
+"hold after erase (NO second SET) +1e-06s",
+"hold after erase (NO second SET) +1e-05s",
+"hold after erase (NO second SET) +1e-04s",
+"hold after erase (NO second SET) +1e-03s",
+"hold after erase (NO second SET) +1e-02s"
+],
+"S3": [
+"after SET (reference)",
+"after RESET -3.5V",
+"after ERASE bottomX -3 V 3e-08s",
+"hold after erase (NO second SET) +1e-06s",
+"hold after erase (NO second SET) +1e-05s",
+"hold after erase (NO second SET) +1e-04s",
+"hold after erase (NO second SET) +1e-03s",
+"hold after erase (NO second SET) +1e-02s"
+],
+"S4": [
+"after SET (reference)",
+"after RESET -3.5V",
+"after ERASE bottomX -3 V 1e-07s",
+"hold after erase (NO second SET) +1e-06s",
+"hold after erase (NO second SET) +1e-05s",
+"hold after erase (NO second SET) +1e-04s",
+"hold after erase (NO second SET) +1e-03s",
+"hold after erase (NO second SET) +1e-02s"
+],
+"S5": [
+"after SET (reference)",
+"after RESET -3.5V",
+"after ERASE bottomX -4 V 1e-08s",
+"hold after erase (NO second SET) +1e-06s",
+"hold after erase (NO second SET) +1e-05s",
+"hold after erase (NO second SET) +1e-04s",
+"hold after erase (NO second SET) +1e-03s",
+"hold after erase (NO second SET) +1e-02s"
+],
+"S6": [
+"after SET (reference)",
+"after RESET -3.5V",
+"after ERASE bottomX -4 V 3e-08s",
+"hold after erase (NO second SET) +1e-06s",
+"hold after erase (NO second SET) +1e-05s",
+"hold after erase (NO second SET) +1e-04s",
+"hold after erase (NO second SET) +1e-03s",
+"hold after erase (NO second SET) +1e-02s"
+],
+"P1": [
+"after SET (reference)",
+"after RESET -3.5V",
+"after topX +2 V 100ns",
+"hold +1e-06s",
+"hold +1e-05s",
+"hold +1e-04s",
+"hold +1e-03s",
+"hold +1e-02s"
+],
+"P2": [
+"after SET (reference)",
+"after RESET -3.5V",
+"after topX +1 V 100ns",
+"after 2nd SET",
+"hold +1e-06s",
+"hold +1e-05s",
+"hold +1e-04s",
+"hold +1e-03s",
+"hold +1e-02s"
+],
+"P3": [
+"after SET (reference)",
+"after RESET -3.5V",
+"after topX +3 V 100ns",
+"after 2nd SET",
+"hold +1e-06s",
+"hold +1e-05s",
+"hold +1e-04s",
+"hold +1e-03s",
+"hold +1e-02s"
+],
+"L1": [
+"c1 after SET",
+"c1 after RESET",
+"c1 after ERASE",
+"c2 after SET",
+"c2 after RESET",
+"c2 after ERASE",
+"c3 after SET",
+"c3 after RESET",
+"c3 after ERASE",
+"c4 after SET",
+"c4 after RESET",
+"c4 after ERASE",
+"c5 after SET",
+"c5 after RESET",
+"c5 after ERASE"
+],
+"C10": [
+"c1 HIGH",
+"c1 LOW",
+"c2 HIGH",
+"c2 LOW",
+"c3 HIGH",
+"c3 LOW",
+"c4 HIGH",
+"c4 LOW",
+"c5 HIGH",
+"c5 LOW",
+"c6 HIGH",
+"c6 LOW",
+"c7 HIGH",
+"c7 LOW",
+"c8 HIGH",
+"c8 LOW",
+"c9 HIGH",
+"c9 LOW",
+"c10 HIGH",
+"c10 LOW"
+],
+"T1": [
+"after SET (reference)",
+"after RESET -3.5V",
+"hold 350K +1e-06s",
+"hold 350K +1e-05s",
+"hold 350K +1e-04s",
+"hold 350K +1e-03s",
+"hold 350K +1e-02s"
+],
+"T2": [
+"after SET (reference)",
+"after RESET -3.5V",
+"hold 400K +1e-06s",
+"hold 400K +1e-05s",
+"hold 400K +1e-04s",
+"hold 400K +1e-03s",
+"hold 400K +1e-02s"
+],
+"T3": [
+"after SET (reference)",
+"after RESET -3.5V",
+"hold 450K +1e-06s",
+"hold 450K +1e-05s",
+"hold 450K +1e-04s",
+"hold 450K +1e-03s",
+"hold 450K +1e-02s"
+]
+}

@@ -1,0 +1,5 @@
+metric,accuracy,status
+CIFAR-100 random baseline,0.01,reference
+Common ResNet-18 final software accuracy,0.5936,measured in this run
+Commutator binary representation,0.0091,post-training emulation
+Best Commutator representation,0.5921,post-training emulation

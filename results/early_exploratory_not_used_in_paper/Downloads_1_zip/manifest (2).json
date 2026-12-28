@@ -1,0 +1,37 @@
+{
+  "benchmark": "CHAOSBench",
+  "version": "v0.8-rule-isolation-lexical-control-targeted-support",
+  "seed": 17291,
+  "episodes": 48,
+  "id_episodes": 36,
+  "ood_episodes": 12,
+  "models": [
+    "google/flan-t5-small",
+    "google/flan-t5-base"
+  ],
+  "rulebook_variants": [
+    "statement",
+    "operationalized",
+    "operationalized_lexmatch"
+  ],
+  "conditions": [
+    "closed_book",
+    "rulebook",
+    "rulebook_relevant_only",
+    "rulebook_targeted_support"
+  ],
+  "question_surfaces": 2,
+  "constrained_decoding": false,
+  "controls": [
+    "per-question shuffle seeds shared across models",
+    "semantic option IDs for consistency",
+    "modal-letter baseline per condition",
+    "random baseline with stable draw count",
+    "rulebook variants: statement / operationalized / operationalized_lexmatch",
+    "rule-isolation condition (relevant rules only)",
+    "targeted worked-example condition"
+  ],
+  "purpose": "Test whether models use an unfamiliar local formal system rather than matching positions, wording, or surface features; separate retrieval failures from application failures.",
+  "benchmark_boundary": "Source-grounded transcription plus explicit executable extensions; does not establish the source mathematics as accepted mathematics.",
+  "python": "3.13.15"
+}

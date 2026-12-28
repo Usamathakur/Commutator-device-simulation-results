@@ -1,0 +1,465 @@
+go atlas
+
+# ============================================================
+# COMMUTATOR - INDEPENDENT PULSE-COUNT LEVEL MAP
+#
+# WHY THIS DECK EXISTS
+#   Two prior tests, both single-pulse, both varying ONE dial
+#   within a continuous bias, came back flat:
+#     - magnitude sweep (RESET, -0.2V to -2.0V)         -> flat
+#     - duration sweep (SET, 5ns to 100ns continuous)   -> flat
+#   The only mechanism that has EVER produced real gradation in
+#   this device is repeated DISCRETE pulses with the bias fully
+#   removed between each -- both for SET and for RESET. This
+#   deck tests that one mechanism properly: PULSE COUNT, as
+#   independent trials (solve init before each level, same
+#   validated RESET baseline every time), not a continuous sweep.
+#
+# BASELINE
+#   Each level starts from solve init, forces a clean HIGH state
+#   (5x +2.0V/20ns pulses, same recipe validated in the endurance
+#   test), then applies the validated drain RESET (-0.8V, 1ns,
+#   cross-checked across 10 cycles). Only AFTER that does the
+#   level-specific pulse count get applied.
+#
+# LEVELS: N = 1, 2, 3, 4, 5, 6, 8, 10 discrete +2.0V/1ns pulses,
+#   each followed by 1ns off before the next pulse (the exact
+#   cadence that produced real gradation before), then a final
+#   read.
+#
+# PHYSICS: same canonical configuration throughout this project --
+#   bbt.std enabled, trap density 5.0e19, trap level 0.40eV.
+# ============================================================
+
+
+# ============================================================
+# 1. MESH
+# ============================================================
+
+mesh space.mult=1.0
+x.mesh loc=0.00 spac=0.010
+x.mesh loc=0.09 spac=0.005
+x.mesh loc=0.10 spac=0.001
+x.mesh loc=0.15 spac=0.001
+x.mesh loc=0.16 spac=0.005
+x.mesh loc=0.20 spac=0.002
+x.mesh loc=0.25 spac=0.005
+x.mesh loc=0.30 spac=0.010
+x.mesh loc=0.34 spac=0.010
+x.mesh loc=0.40 spac=0.005
+x.mesh loc=0.50 spac=0.005
+x.mesh loc=0.55 spac=0.005
+x.mesh loc=0.70 spac=0.010
+
+y.mesh loc=0.00 spac=0.001
+y.mesh loc=0.01 spac=0.001
+y.mesh loc=0.05 spac=0.001
+y.mesh loc=0.10 spac=0.002
+y.mesh loc=0.15 spac=0.002
+y.mesh loc=0.20 spac=0.005
+
+
+# ============================================================
+# 2. DEVICE GEOMETRY
+# ============================================================
+
+region num=1 material=SiO2    x.min=0.00 x.max=0.10 y.min=0.00 y.max=0.20
+region num=2 material=Silicon x.min=0.10 x.max=0.15 y.min=0.15 y.max=0.20
+region num=3 material=Silicon x.min=0.10 x.max=0.15 y.min=0.10 y.max=0.15
+region num=4 material=Silicon x.min=0.10 x.max=0.15 y.min=0.05 y.max=0.10
+region num=5 material=Silicon x.min=0.10 x.max=0.15 y.min=0.00 y.max=0.05
+region num=6 material=Silicon x.min=0.15 x.max=0.30 y.min=0.00 y.max=0.05
+region num=7 material=SiO2    x.min=0.15 x.max=0.30 y.min=0.05 y.max=0.20
+region num=8 material=SiO2    x.min=0.30 x.max=0.70 y.min=0.00 y.max=0.20
+
+
+# ============================================================
+# 3. ELECTRODES
+# ============================================================
+
+electrode name=bottomX x.min=0.10 x.max=0.15 y.min=0.20 y.max=0.20
+electrode name=topX    x.min=0.10 x.max=0.15 y.min=0.00 y.max=0.00
+electrode name=drainX  x.min=0.25 x.max=0.30 y.min=0.00 y.max=0.00
+
+
+# ============================================================
+# 4. CONTACTS
+# ============================================================
+
+contact name=bottomX aluminum
+contact name=topX aluminum
+contact name=drainX aluminum
+
+
+# ============================================================
+# 5. DOPING
+# ============================================================
+
+doping region=2 p.type conc=1.0e20 uniform
+doping region=3 n.type conc=1.0e10 uniform
+doping region=4 n.type conc=1.0e19 uniform
+doping region=5 n.type conc=1.0e15 uniform
+doping region=6 n.type conc=1.0e15 uniform
+
+
+# ============================================================
+# 6. ACTIVE TRAP (canonical)
+# ============================================================
+
+trap region=5 acceptor density=5.0e19 e.level=0.40 degen=1 sign=1.0e-14 sigp=1.0e-14
+
+
+# ============================================================
+# 7. PHYSICAL MODELS
+# ============================================================
+
+models srh fermi conmob fldmob print
+models region=2 bbt.std
+models region=3 bbt.std
+models region=4 bbt.std
+
+
+# ============================================================
+# 8. NUMERICAL METHOD
+# ============================================================
+
+method newton autonr trap climit=1.0e-4 maxtraps=10 itlimit=150 dvmax=0.05
+
+log outf=CM_PULSECOUNT_LEVEL_MAP.log
+
+
+# ============================================================
+# LEVEL 1: 1 discrete +2.0V/1ns pulse(s), independent trial
+# ============================================================
+
+solve init
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=2.000e-08
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=4.000e-08
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=6.000e-08
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=8.000e-08
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.000e-07
+
+solve v1=0.0 v2=0.0 v3=-0.8 tstep=1e-12 tstop=1.010e-07
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.020e-07
+
+solve v1=0.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.030e-07
+
+solve v1=0.0 v2=0.5 v3=0.0 tstep=1e-11 tstop=1.050e-07
+
+save outf=CM_PC_L01_01PULSES.str
+
+# ============================================================
+# LEVEL 2: 2 discrete +2.0V/1ns pulse(s), independent trial
+# ============================================================
+
+solve init
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=2.000e-08
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=4.000e-08
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=6.000e-08
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=8.000e-08
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.000e-07
+
+solve v1=0.0 v2=0.0 v3=-0.8 tstep=1e-12 tstop=1.010e-07
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.020e-07
+
+solve v1=0.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.030e-07
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.040e-07
+
+solve v1=0.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.050e-07
+
+solve v1=0.0 v2=0.5 v3=0.0 tstep=1e-11 tstop=1.070e-07
+
+save outf=CM_PC_L02_02PULSES.str
+
+# ============================================================
+# LEVEL 3: 3 discrete +2.0V/1ns pulse(s), independent trial
+# ============================================================
+
+solve init
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=2.000e-08
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=4.000e-08
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=6.000e-08
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=8.000e-08
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.000e-07
+
+solve v1=0.0 v2=0.0 v3=-0.8 tstep=1e-12 tstop=1.010e-07
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.020e-07
+
+solve v1=0.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.030e-07
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.040e-07
+
+solve v1=0.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.050e-07
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.060e-07
+
+solve v1=0.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.070e-07
+
+solve v1=0.0 v2=0.5 v3=0.0 tstep=1e-11 tstop=1.090e-07
+
+save outf=CM_PC_L03_03PULSES.str
+
+# ============================================================
+# LEVEL 4: 4 discrete +2.0V/1ns pulse(s), independent trial
+# ============================================================
+
+solve init
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=2.000e-08
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=4.000e-08
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=6.000e-08
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=8.000e-08
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.000e-07
+
+solve v1=0.0 v2=0.0 v3=-0.8 tstep=1e-12 tstop=1.010e-07
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.020e-07
+
+solve v1=0.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.030e-07
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.040e-07
+
+solve v1=0.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.050e-07
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.060e-07
+
+solve v1=0.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.070e-07
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.080e-07
+
+solve v1=0.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.090e-07
+
+solve v1=0.0 v2=0.5 v3=0.0 tstep=1e-11 tstop=1.110e-07
+
+save outf=CM_PC_L04_04PULSES.str
+
+# ============================================================
+# LEVEL 5: 5 discrete +2.0V/1ns pulse(s), independent trial
+# ============================================================
+
+solve init
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=2.000e-08
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=4.000e-08
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=6.000e-08
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=8.000e-08
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.000e-07
+
+solve v1=0.0 v2=0.0 v3=-0.8 tstep=1e-12 tstop=1.010e-07
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.020e-07
+
+solve v1=0.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.030e-07
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.040e-07
+
+solve v1=0.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.050e-07
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.060e-07
+
+solve v1=0.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.070e-07
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.080e-07
+
+solve v1=0.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.090e-07
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.100e-07
+
+solve v1=0.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.110e-07
+
+solve v1=0.0 v2=0.5 v3=0.0 tstep=1e-11 tstop=1.130e-07
+
+save outf=CM_PC_L05_05PULSES.str
+
+# ============================================================
+# LEVEL 6: 6 discrete +2.0V/1ns pulse(s), independent trial
+# ============================================================
+
+solve init
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=2.000e-08
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=4.000e-08
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=6.000e-08
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=8.000e-08
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.000e-07
+
+solve v1=0.0 v2=0.0 v3=-0.8 tstep=1e-12 tstop=1.010e-07
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.020e-07
+
+solve v1=0.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.030e-07
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.040e-07
+
+solve v1=0.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.050e-07
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.060e-07
+
+solve v1=0.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.070e-07
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.080e-07
+
+solve v1=0.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.090e-07
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.100e-07
+
+solve v1=0.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.110e-07
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.120e-07
+
+solve v1=0.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.130e-07
+
+solve v1=0.0 v2=0.5 v3=0.0 tstep=1e-11 tstop=1.150e-07
+
+save outf=CM_PC_L06_06PULSES.str
+
+# ============================================================
+# LEVEL 7: 8 discrete +2.0V/1ns pulse(s), independent trial
+# ============================================================
+
+solve init
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=2.000e-08
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=4.000e-08
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=6.000e-08
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=8.000e-08
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.000e-07
+
+solve v1=0.0 v2=0.0 v3=-0.8 tstep=1e-12 tstop=1.010e-07
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.020e-07
+
+solve v1=0.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.030e-07
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.040e-07
+
+solve v1=0.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.050e-07
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.060e-07
+
+solve v1=0.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.070e-07
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.080e-07
+
+solve v1=0.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.090e-07
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.100e-07
+
+solve v1=0.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.110e-07
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.120e-07
+
+solve v1=0.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.130e-07
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.140e-07
+
+solve v1=0.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.150e-07
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.160e-07
+
+solve v1=0.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.170e-07
+
+solve v1=0.0 v2=0.5 v3=0.0 tstep=1e-11 tstop=1.190e-07
+
+save outf=CM_PC_L07_08PULSES.str
+
+# ============================================================
+# LEVEL 8: 10 discrete +2.0V/1ns pulse(s), independent trial
+# ============================================================
+
+solve init
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=2.000e-08
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=4.000e-08
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=6.000e-08
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=8.000e-08
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.000e-07
+
+solve v1=0.0 v2=0.0 v3=-0.8 tstep=1e-12 tstop=1.010e-07
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.020e-07
+
+solve v1=0.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.030e-07
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.040e-07
+
+solve v1=0.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.050e-07
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.060e-07
+
+solve v1=0.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.070e-07
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.080e-07
+
+solve v1=0.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.090e-07
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.100e-07
+
+solve v1=0.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.110e-07
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.120e-07
+
+solve v1=0.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.130e-07
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.140e-07
+
+solve v1=0.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.150e-07
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.160e-07
+
+solve v1=0.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.170e-07
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.180e-07
+
+solve v1=0.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.190e-07
+
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.200e-07
+
+solve v1=0.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.210e-07
+
+solve v1=0.0 v2=0.5 v3=0.0 tstep=1e-11 tstop=1.230e-07
+
+save outf=CM_PC_L08_10PULSES.str
+
+log off
+
+quit

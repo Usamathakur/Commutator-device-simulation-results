@@ -1,0 +1,235 @@
+go atlas
+# ============================================================================
+# SAME-SIMULATOR REFERENCE BENCHMARK: 100 nm bulk NMOS (CMOS building block)
+# ATLAS 5.28.1.R   --   companion to the Commutator canonical decks
+
+# PURPOSE: simulate a standard CMOS transistor in the SAME simulator, with the
+# SAME physics model set as the Commutator (srh fermi conmob fldmob bbt.std),
+# per 1 um of width, so every number in the comparison table is a simulation
+# result extracted by the same method, not a literature value.
+
+# STAGES (ordered low risk -> high risk; each writes its own log):
+#   S1 Id-Vg at Vd=0.05, 0.5, 1.0 V        -> Vth, SS, Ion, Ioff, Ion/Ioff
+#   S2 gate step response at Vd=0.5 V      -> settling time, delay, energy
+#   S3 low-bias step-response capacitance  -> C_gate, C_drain (same method
+#                                             as the Commutator CFC_TC decks)
+#   S4 drain breakdown sweep (LAST: may abort on non-convergence)
+
+# NOT MODELED: gate tunneling leakage (no tunneling model) -> NMOS leakage is
+# underestimated, which is conservative for any Commutator claim.
+# No inline comments after solve statements (ATLAS parses them as parameters).
+# ============================================================================
+
+mesh space.mult=1.0
+x.mesh loc=0.000 spac=0.020
+x.mesh loc=0.080 spac=0.010
+x.mesh loc=0.100 spac=0.004
+x.mesh loc=0.200 spac=0.004
+x.mesh loc=0.220 spac=0.010
+x.mesh loc=0.300 spac=0.020
+y.mesh loc=-0.0020 spac=0.0010
+y.mesh loc=0.0000 spac=0.0005
+y.mesh loc=0.0200 spac=0.0020
+y.mesh loc=0.0500 spac=0.0050
+y.mesh loc=0.3000 spac=0.0500
+
+region num=1 material=Silicon x.min=0.00 x.max=0.30 y.min=0.00 y.max=0.30
+region num=2 material=SiO2    x.min=0.10 x.max=0.20 y.min=-0.002 y.max=0.00
+
+electrode name=gate      x.min=0.10 x.max=0.20 y.min=-0.002 y.max=-0.002
+electrode name=source    x.min=0.00 x.max=0.08 y.min=0.00 y.max=0.00
+electrode name=drain     x.min=0.22 x.max=0.30 y.min=0.00 y.max=0.00
+electrode name=substrate backside
+
+doping region=1 p.type conc=1.0e18 uniform
+doping n.type conc=1.0e20 x.min=0.00 x.max=0.10 y.min=0.00 y.max=0.04 uniform
+doping n.type conc=1.0e20 x.min=0.20 x.max=0.30 y.min=0.00 y.max=0.04 uniform
+
+contact name=gate n.poly
+
+models srh fermi conmob fldmob bbt.std print
+method newton autonr climit=1.0e-4 itlimit=150 dvmax=0.05
+
+# S1: DC Id-Vg
+solve init
+solve vdrain=0.05
+log outf=REF_N_IDVG_LIN005.log
+solve vgate=0.00
+solve vgate=0.05
+solve vgate=0.10
+solve vgate=0.15
+solve vgate=0.20
+solve vgate=0.25
+solve vgate=0.30
+solve vgate=0.35
+solve vgate=0.40
+solve vgate=0.45
+solve vgate=0.50
+solve vgate=0.55
+solve vgate=0.60
+solve vgate=0.65
+solve vgate=0.70
+solve vgate=0.75
+solve vgate=0.80
+solve vgate=0.85
+solve vgate=0.90
+solve vgate=0.95
+solve vgate=1.00
+solve vgate=1.05
+solve vgate=1.10
+solve vgate=1.15
+solve vgate=1.20
+log off
+
+solve init
+solve vdrain=0.05
+solve vdrain=0.10
+solve vdrain=0.20
+solve vdrain=0.30
+solve vdrain=0.40
+solve vdrain=0.50
+log outf=REF_N_IDVG_SAT050.log
+solve vgate=0.00
+solve vgate=0.05
+solve vgate=0.10
+solve vgate=0.15
+solve vgate=0.20
+solve vgate=0.25
+solve vgate=0.30
+solve vgate=0.35
+solve vgate=0.40
+solve vgate=0.45
+solve vgate=0.50
+solve vgate=0.55
+solve vgate=0.60
+solve vgate=0.65
+solve vgate=0.70
+solve vgate=0.75
+solve vgate=0.80
+solve vgate=0.85
+solve vgate=0.90
+solve vgate=0.95
+solve vgate=1.00
+solve vgate=1.05
+solve vgate=1.10
+solve vgate=1.15
+solve vgate=1.20
+log off
+
+solve init
+solve vdrain=0.05
+solve vdrain=0.10
+solve vdrain=0.20
+solve vdrain=0.30
+solve vdrain=0.40
+solve vdrain=0.50
+solve vdrain=0.60
+solve vdrain=0.70
+solve vdrain=0.80
+solve vdrain=0.90
+solve vdrain=1.00
+log outf=REF_N_IDVG_SAT100.log
+solve vgate=0.00
+solve vgate=0.05
+solve vgate=0.10
+solve vgate=0.15
+solve vgate=0.20
+solve vgate=0.25
+solve vgate=0.30
+solve vgate=0.35
+solve vgate=0.40
+solve vgate=0.45
+solve vgate=0.50
+solve vgate=0.55
+solve vgate=0.60
+solve vgate=0.65
+solve vgate=0.70
+solve vgate=0.75
+solve vgate=0.80
+solve vgate=0.85
+solve vgate=0.90
+solve vgate=0.95
+solve vgate=1.00
+solve vgate=1.05
+solve vgate=1.10
+solve vgate=1.15
+solve vgate=1.20
+log off
+
+# S2: gate step response, Vd=0.5 V. Rise: gate 0 -> 1.0 V at t=0.
+# Fall: gate 1.0 -> 0 V at t=2e-9. Time grid mirrors the Commutator RFD runs.
+solve init
+solve vdrain=0.10
+solve vdrain=0.20
+solve vdrain=0.30
+solve vdrain=0.40
+solve vdrain=0.50
+log outf=REF_N_TR_GATE_STEP.log
+solve vgate=1.0000 vdrain=0.5000 tstep=1.000e-14 tstop=1.0000000000e-12
+solve vgate=1.0000 vdrain=0.5000 tstep=1.000e-13 tstop=1.0000000000e-11
+solve vgate=1.0000 vdrain=0.5000 tstep=1.000e-12 tstop=1.0000000000e-10
+solve vgate=1.0000 vdrain=0.5000 tstep=1.000e-11 tstop=1.0000000000e-09
+solve vgate=1.0000 vdrain=0.5000 tstep=1.000e-10 tstop=2.0000000000e-09
+solve vgate=0.0000 vdrain=0.5000 tstep=1.000e-14 tstop=2.0010000000e-09
+solve vgate=0.0000 vdrain=0.5000 tstep=1.000e-13 tstop=2.0100000000e-09
+solve vgate=0.0000 vdrain=0.5000 tstep=1.000e-12 tstop=2.1000000000e-09
+solve vgate=0.0000 vdrain=0.5000 tstep=1.000e-11 tstop=3.0000000000e-09
+solve vgate=0.0000 vdrain=0.5000 tstep=1.000e-10 tstop=4.0000000000e-09
+log off
+
+# S3: low-bias step-response capacitance (no AC solve: AC runs out of memory
+# on the Commutator mesh, so the same transient method is used on both).
+# Gate steps 0->0.25->0.5->0.75 V with all other terminals at 0 V; the gate
+# is insulated so gate current is pure displacement current.
+solve init
+log outf=REF_N_TC_GATE.log
+solve vgate=0.2500 vdrain=0.0000 tstep=1.000e-12 tstop=1.0000000000e-12
+solve vgate=0.2500 vdrain=0.0000 tstep=1.000e-12 tstop=1.0000000000e-11
+solve vgate=0.2500 vdrain=0.0000 tstep=1.000e-11 tstop=1.0000000000e-10
+solve vgate=0.2500 vdrain=0.0000 tstep=1.000e-10 tstop=1.0000000000e-09
+solve vgate=0.5000 vdrain=0.0000 tstep=1.000e-12 tstop=1.0010000000e-09
+solve vgate=0.5000 vdrain=0.0000 tstep=1.000e-12 tstop=1.0100000000e-09
+solve vgate=0.5000 vdrain=0.0000 tstep=1.000e-11 tstop=1.1000000000e-09
+solve vgate=0.5000 vdrain=0.0000 tstep=1.000e-10 tstop=2.0000000000e-09
+solve vgate=0.7500 vdrain=0.0000 tstep=1.000e-12 tstop=2.0010000000e-09
+solve vgate=0.7500 vdrain=0.0000 tstep=1.000e-12 tstop=2.0100000000e-09
+solve vgate=0.7500 vdrain=0.0000 tstep=1.000e-11 tstop=2.1000000000e-09
+solve vgate=0.7500 vdrain=0.0000 tstep=1.000e-10 tstop=3.0000000000e-09
+log off
+
+solve init
+log outf=REF_N_TC_DRAIN.log
+solve vgate=0.0000 vdrain=0.2500 tstep=1.000e-12 tstop=1.0000000000e-12
+solve vgate=0.0000 vdrain=0.2500 tstep=1.000e-12 tstop=1.0000000000e-11
+solve vgate=0.0000 vdrain=0.2500 tstep=1.000e-11 tstop=1.0000000000e-10
+solve vgate=0.0000 vdrain=0.2500 tstep=1.000e-10 tstop=1.0000000000e-09
+solve vgate=0.0000 vdrain=0.5000 tstep=1.000e-12 tstop=1.0010000000e-09
+solve vgate=0.0000 vdrain=0.5000 tstep=1.000e-12 tstop=1.0100000000e-09
+solve vgate=0.0000 vdrain=0.5000 tstep=1.000e-11 tstop=1.1000000000e-09
+solve vgate=0.0000 vdrain=0.5000 tstep=1.000e-10 tstop=2.0000000000e-09
+log off
+
+# S4: drain breakdown, Vg=0 V. Impact ionization enabled for this stage only.
+# Last stage: if ATLAS aborts here, S1-S3 logs are already complete.
+models srh fermi conmob fldmob bbt.std impact selb print
+solve init
+log outf=REF_N_BV.log
+solve vdrain=0.50
+solve vdrain=1.00
+solve vdrain=1.50
+solve vdrain=2.00
+solve vdrain=2.50
+solve vdrain=3.00
+solve vdrain=3.50
+solve vdrain=4.00
+solve vdrain=4.50
+solve vdrain=5.00
+solve vdrain=5.50
+solve vdrain=6.00
+solve vdrain=6.50
+solve vdrain=7.00
+solve vdrain=7.50
+solve vdrain=8.00
+log off
+save outf=REF_N_END.str
+quit

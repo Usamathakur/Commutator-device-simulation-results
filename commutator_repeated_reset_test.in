@@ -1,0 +1,901 @@
+go atlas
+
+# ============================================================
+# COMMUTATOR - REPEATED-PULSE RESET TEST (standalone)
+#
+# WHY THIS DECK EXISTS
+#   The 16-level SET ladder graded cleanly using REPEATED, FIXED-
+#   magnitude +2.0V pulses (cumulative, no solve init).
+#   RESET was previously tested with a DIFFERENT recipe -- a single
+#   magnitude SWEEP (-0.2V, -0.4V, ... -2.0V, one pulse each) -- and
+#   it was completely flat, saturated below -0.2V.
+#
+#   Those two tests are not comparable. This deck fixes that: it
+#   applies RESET using the EXACT SAME recipe that worked for SET --
+#   repeated, FIXED -2.0V pulses, cumulative, no solve init -- to
+#   test whether RESET can grade at all, just via a different
+#   pulsing strategy than the one already shown not to work.
+#
+# PHYSICS
+#   Same canonical configuration as the manuscript and the AI
+#   benchmark: bbt.std enabled on the P-I-N stack, trap density
+#   5.0e19, trap level 0.40eV. Nothing about the device physics is
+#   changed here -- only the RESET pulsing strategy is new.
+#
+# SEQUENCE (all one continuous run, no solve init anywhere)
+#   1. Baseline read
+#   2. 8x SET pulses (+2.0V, 1ns, cumulative)      -- known-good recipe
+#   3. Retention check (100ns / 1us / 10us)
+#   4. 8x RESET pulses (-2.0V, 1ns, cumulative)    -- THE NEW TEST
+#   5. Retention check (100ns / 1us / 10us)
+#   6. 8x SET pulses again                         -- reversibility check
+#   7. Final retention check
+#
+# 8 pulses per phase (not 16): the original SET ladder showed most
+# of its separation in the first several pulses, with diminishing
+# returns after that -- 8 is enough to answer "does it grade at
+# all," at roughly half the runtime of a 16-pulse version.
+# ============================================================
+
+
+# ============================================================
+# 1. MESH  (identical to the validated original characterization deck)
+# ============================================================
+
+mesh space.mult=1.0
+
+x.mesh loc=0.00 spac=0.010
+x.mesh loc=0.09 spac=0.005
+x.mesh loc=0.10 spac=0.001
+x.mesh loc=0.15 spac=0.001
+x.mesh loc=0.16 spac=0.005
+x.mesh loc=0.25 spac=0.005
+x.mesh loc=0.30 spac=0.010
+
+x.mesh loc=0.34 spac=0.010
+x.mesh loc=0.40 spac=0.005
+x.mesh loc=0.50 spac=0.005
+x.mesh loc=0.55 spac=0.005
+x.mesh loc=0.70 spac=0.010
+
+y.mesh loc=0.00 spac=0.001
+y.mesh loc=0.01 spac=0.001
+y.mesh loc=0.05 spac=0.001
+y.mesh loc=0.10 spac=0.002
+y.mesh loc=0.15 spac=0.002
+y.mesh loc=0.20 spac=0.005
+
+
+# ============================================================
+# 2. DEVICE GEOMETRY
+# ============================================================
+
+region num=1 material=SiO2 \
+x.min=0.00 x.max=0.10 \
+y.min=0.00 y.max=0.20
+
+region num=2 material=Silicon \
+x.min=0.10 x.max=0.15 \
+y.min=0.15 y.max=0.20
+
+region num=3 material=Silicon \
+x.min=0.10 x.max=0.15 \
+y.min=0.10 y.max=0.15
+
+region num=4 material=Silicon \
+x.min=0.10 x.max=0.15 \
+y.min=0.05 y.max=0.10
+
+region num=5 material=Silicon \
+x.min=0.10 x.max=0.15 \
+y.min=0.00 y.max=0.05
+
+region num=6 material=Silicon \
+x.min=0.15 x.max=0.30 \
+y.min=0.00 y.max=0.05
+
+region num=7 material=SiO2 \
+x.min=0.15 x.max=0.30 \
+y.min=0.05 y.max=0.20
+
+region num=8 material=SiO2 \
+x.min=0.30 x.max=0.70 \
+y.min=0.00 y.max=0.20
+
+
+# ============================================================
+# 3. ELECTRODES
+# ============================================================
+
+electrode name=bottomX \
+x.min=0.10 x.max=0.15 \
+y.min=0.20 y.max=0.20
+
+electrode name=topX \
+x.min=0.10 x.max=0.15 \
+y.min=0.00 y.max=0.00
+
+electrode name=drainX \
+x.min=0.25 x.max=0.30 \
+y.min=0.00 y.max=0.00
+
+
+# ============================================================
+# 4. CONTACTS
+# ============================================================
+
+contact name=bottomX aluminum
+contact name=topX aluminum
+contact name=drainX aluminum
+
+
+# ============================================================
+# 5. DOPING
+# ============================================================
+
+doping region=2 p.type conc=1.0e20 uniform
+doping region=3 n.type conc=1.0e10 uniform
+doping region=4 n.type conc=1.0e19 uniform
+doping region=5 n.type conc=1.0e15 uniform
+doping region=6 n.type conc=1.0e15 uniform
+
+
+# ============================================================
+# 6. ACTIVE TRAP  (canonical: matches manuscript / benchmark physics)
+# ============================================================
+
+trap region=5 \
+acceptor \
+density=5.0e19 \
+e.level=0.40 \
+degen=1 \
+sign=1.0e-14 \
+sigp=1.0e-14
+
+
+# ============================================================
+# 7. PHYSICAL MODELS  (band-to-band tunneling on P-I-N stack)
+# ============================================================
+
+models srh fermi conmob fldmob print
+models region=2 bbt.std
+models region=3 bbt.std
+models region=4 bbt.std
+
+
+# ============================================================
+# 8. NUMERICAL METHOD
+# ============================================================
+
+method newton \
+autonr \
+trap \
+climit=1e-4 \
+maxtraps=20 \
+itlimit=100 \
+dvmax=0.05
+
+
+# ============================================================
+# 9. INITIAL EQUILIBRIUM
+# ============================================================
+
+solve init
+
+
+# ============================================================
+# 10. LOG
+# ============================================================
+
+log outf=commutator_repeated_reset_test.log
+
+
+# ============================================================
+# 11. BASELINE READ
+# ============================================================
+
+solve \
+v1=0.0 v2=0.5 v3=0.0 \
+tstep=1e-11 \
+tstop=1.2e-8
+
+save outf=RP_00_BASELINE_READ.str
+
+solve \
+v1=0.0 v2=0.0 v3=0.0 \
+tstep=1e-11 \
+tstop=1.4e-8
+
+
+# ============================================================
+# PHASE 1: 8x SET pulses (+2.0V), known-good recipe
+# ============================================================
+
+# --- SET1 pulse 1 ---
+solve \
+v1=2.00 v2=0.0 v3=0.0 \
+tstep=1e-12 \
+tstop=1.5000e-08
+
+save outf=RP_SET1_01_PROGRAM.str
+
+solve \
+v1=0.0 v2=0.5 v3=0.0 \
+tstep=1e-11 \
+tstop=1.7000e-08
+
+save outf=RP_SET1_01_READ.str
+
+solve \
+v1=0.0 v2=0.0 v3=0.0 \
+tstep=1e-11 \
+tstop=1.8000e-08
+
+# --- SET1 pulse 2 ---
+solve \
+v1=2.00 v2=0.0 v3=0.0 \
+tstep=1e-12 \
+tstop=1.9000e-08
+
+save outf=RP_SET1_02_PROGRAM.str
+
+solve \
+v1=0.0 v2=0.5 v3=0.0 \
+tstep=1e-11 \
+tstop=2.1000e-08
+
+save outf=RP_SET1_02_READ.str
+
+solve \
+v1=0.0 v2=0.0 v3=0.0 \
+tstep=1e-11 \
+tstop=2.2000e-08
+
+# --- SET1 pulse 3 ---
+solve \
+v1=2.00 v2=0.0 v3=0.0 \
+tstep=1e-12 \
+tstop=2.3000e-08
+
+save outf=RP_SET1_03_PROGRAM.str
+
+solve \
+v1=0.0 v2=0.5 v3=0.0 \
+tstep=1e-11 \
+tstop=2.5000e-08
+
+save outf=RP_SET1_03_READ.str
+
+solve \
+v1=0.0 v2=0.0 v3=0.0 \
+tstep=1e-11 \
+tstop=2.6000e-08
+
+# --- SET1 pulse 4 ---
+solve \
+v1=2.00 v2=0.0 v3=0.0 \
+tstep=1e-12 \
+tstop=2.7000e-08
+
+save outf=RP_SET1_04_PROGRAM.str
+
+solve \
+v1=0.0 v2=0.5 v3=0.0 \
+tstep=1e-11 \
+tstop=2.9000e-08
+
+save outf=RP_SET1_04_READ.str
+
+solve \
+v1=0.0 v2=0.0 v3=0.0 \
+tstep=1e-11 \
+tstop=3.0000e-08
+
+# --- SET1 pulse 5 ---
+solve \
+v1=2.00 v2=0.0 v3=0.0 \
+tstep=1e-12 \
+tstop=3.1000e-08
+
+save outf=RP_SET1_05_PROGRAM.str
+
+solve \
+v1=0.0 v2=0.5 v3=0.0 \
+tstep=1e-11 \
+tstop=3.3000e-08
+
+save outf=RP_SET1_05_READ.str
+
+solve \
+v1=0.0 v2=0.0 v3=0.0 \
+tstep=1e-11 \
+tstop=3.4000e-08
+
+# --- SET1 pulse 6 ---
+solve \
+v1=2.00 v2=0.0 v3=0.0 \
+tstep=1e-12 \
+tstop=3.5000e-08
+
+save outf=RP_SET1_06_PROGRAM.str
+
+solve \
+v1=0.0 v2=0.5 v3=0.0 \
+tstep=1e-11 \
+tstop=3.7000e-08
+
+save outf=RP_SET1_06_READ.str
+
+solve \
+v1=0.0 v2=0.0 v3=0.0 \
+tstep=1e-11 \
+tstop=3.8000e-08
+
+# --- SET1 pulse 7 ---
+solve \
+v1=2.00 v2=0.0 v3=0.0 \
+tstep=1e-12 \
+tstop=3.9000e-08
+
+save outf=RP_SET1_07_PROGRAM.str
+
+solve \
+v1=0.0 v2=0.5 v3=0.0 \
+tstep=1e-11 \
+tstop=4.1000e-08
+
+save outf=RP_SET1_07_READ.str
+
+solve \
+v1=0.0 v2=0.0 v3=0.0 \
+tstep=1e-11 \
+tstop=4.2000e-08
+
+# --- SET1 pulse 8 ---
+solve \
+v1=2.00 v2=0.0 v3=0.0 \
+tstep=1e-12 \
+tstop=4.3000e-08
+
+save outf=RP_SET1_08_PROGRAM.str
+
+solve \
+v1=0.0 v2=0.5 v3=0.0 \
+tstep=1e-11 \
+tstop=4.5000e-08
+
+save outf=RP_SET1_08_READ.str
+
+solve \
+v1=0.0 v2=0.0 v3=0.0 \
+tstep=1e-11 \
+tstop=4.6000e-08
+
+# ============================================================
+# Retention check after SET1
+# ============================================================
+
+# --- RP_SET1 retention checkpoint: 100ns ---
+solve \
+v1=0.0 v2=0.0 v3=0.0 \
+tstep=1e-10 \
+tstop=1.4600e-07
+
+save outf=RP_SET1_RET_100ns_HOLD.str
+
+solve \
+v1=0.0 v2=0.5 v3=0.0 \
+tstep=1e-11 \
+tstop=1.4800e-07
+
+save outf=RP_SET1_RET_100ns_READ.str
+
+solve \
+v1=0.0 v2=0.0 v3=0.0 \
+tstep=1e-11 \
+tstop=1.4900e-07
+
+# --- RP_SET1 retention checkpoint: 1us ---
+solve \
+v1=0.0 v2=0.0 v3=0.0 \
+tstep=1e-10 \
+tstop=1.1490e-06
+
+save outf=RP_SET1_RET_1us_HOLD.str
+
+solve \
+v1=0.0 v2=0.5 v3=0.0 \
+tstep=1e-11 \
+tstop=1.1510e-06
+
+save outf=RP_SET1_RET_1us_READ.str
+
+solve \
+v1=0.0 v2=0.0 v3=0.0 \
+tstep=1e-11 \
+tstop=1.1520e-06
+
+# --- RP_SET1 retention checkpoint: 10us ---
+solve \
+v1=0.0 v2=0.0 v3=0.0 \
+tstep=1e-10 \
+tstop=1.1152e-05
+
+save outf=RP_SET1_RET_10us_HOLD.str
+
+solve \
+v1=0.0 v2=0.5 v3=0.0 \
+tstep=1e-11 \
+tstop=1.1154e-05
+
+save outf=RP_SET1_RET_10us_READ.str
+
+solve \
+v1=0.0 v2=0.0 v3=0.0 \
+tstep=1e-11 \
+tstop=1.1155e-05
+
+# ============================================================
+# PHASE 2: 8x RESET pulses (-2.0V), SAME recipe as SET -- THE NEW TEST
+# ============================================================
+
+# --- RESET pulse 1 ---
+solve \
+v1=-2.00 v2=0.0 v3=0.0 \
+tstep=1e-12 \
+tstop=1.1156e-05
+
+save outf=RP_RESET_01_PROGRAM.str
+
+solve \
+v1=0.0 v2=0.5 v3=0.0 \
+tstep=1e-11 \
+tstop=1.1158e-05
+
+save outf=RP_RESET_01_READ.str
+
+solve \
+v1=0.0 v2=0.0 v3=0.0 \
+tstep=1e-11 \
+tstop=1.1159e-05
+
+# --- RESET pulse 2 ---
+solve \
+v1=-2.00 v2=0.0 v3=0.0 \
+tstep=1e-12 \
+tstop=1.1160e-05
+
+save outf=RP_RESET_02_PROGRAM.str
+
+solve \
+v1=0.0 v2=0.5 v3=0.0 \
+tstep=1e-11 \
+tstop=1.1162e-05
+
+save outf=RP_RESET_02_READ.str
+
+solve \
+v1=0.0 v2=0.0 v3=0.0 \
+tstep=1e-11 \
+tstop=1.1163e-05
+
+# --- RESET pulse 3 ---
+solve \
+v1=-2.00 v2=0.0 v3=0.0 \
+tstep=1e-12 \
+tstop=1.1164e-05
+
+save outf=RP_RESET_03_PROGRAM.str
+
+solve \
+v1=0.0 v2=0.5 v3=0.0 \
+tstep=1e-11 \
+tstop=1.1166e-05
+
+save outf=RP_RESET_03_READ.str
+
+solve \
+v1=0.0 v2=0.0 v3=0.0 \
+tstep=1e-11 \
+tstop=1.1167e-05
+
+# --- RESET pulse 4 ---
+solve \
+v1=-2.00 v2=0.0 v3=0.0 \
+tstep=1e-12 \
+tstop=1.1168e-05
+
+save outf=RP_RESET_04_PROGRAM.str
+
+solve \
+v1=0.0 v2=0.5 v3=0.0 \
+tstep=1e-11 \
+tstop=1.1170e-05
+
+save outf=RP_RESET_04_READ.str
+
+solve \
+v1=0.0 v2=0.0 v3=0.0 \
+tstep=1e-11 \
+tstop=1.1171e-05
+
+# --- RESET pulse 5 ---
+solve \
+v1=-2.00 v2=0.0 v3=0.0 \
+tstep=1e-12 \
+tstop=1.1172e-05
+
+save outf=RP_RESET_05_PROGRAM.str
+
+solve \
+v1=0.0 v2=0.5 v3=0.0 \
+tstep=1e-11 \
+tstop=1.1174e-05
+
+save outf=RP_RESET_05_READ.str
+
+solve \
+v1=0.0 v2=0.0 v3=0.0 \
+tstep=1e-11 \
+tstop=1.1175e-05
+
+# --- RESET pulse 6 ---
+solve \
+v1=-2.00 v2=0.0 v3=0.0 \
+tstep=1e-12 \
+tstop=1.1176e-05
+
+save outf=RP_RESET_06_PROGRAM.str
+
+solve \
+v1=0.0 v2=0.5 v3=0.0 \
+tstep=1e-11 \
+tstop=1.1178e-05
+
+save outf=RP_RESET_06_READ.str
+
+solve \
+v1=0.0 v2=0.0 v3=0.0 \
+tstep=1e-11 \
+tstop=1.1179e-05
+
+# --- RESET pulse 7 ---
+solve \
+v1=-2.00 v2=0.0 v3=0.0 \
+tstep=1e-12 \
+tstop=1.1180e-05
+
+save outf=RP_RESET_07_PROGRAM.str
+
+solve \
+v1=0.0 v2=0.5 v3=0.0 \
+tstep=1e-11 \
+tstop=1.1182e-05
+
+save outf=RP_RESET_07_READ.str
+
+solve \
+v1=0.0 v2=0.0 v3=0.0 \
+tstep=1e-11 \
+tstop=1.1183e-05
+
+# --- RESET pulse 8 ---
+solve \
+v1=-2.00 v2=0.0 v3=0.0 \
+tstep=1e-12 \
+tstop=1.1184e-05
+
+save outf=RP_RESET_08_PROGRAM.str
+
+solve \
+v1=0.0 v2=0.5 v3=0.0 \
+tstep=1e-11 \
+tstop=1.1186e-05
+
+save outf=RP_RESET_08_READ.str
+
+solve \
+v1=0.0 v2=0.0 v3=0.0 \
+tstep=1e-11 \
+tstop=1.1187e-05
+
+# ============================================================
+# Retention check after RESET
+# ============================================================
+
+# --- RP_RESET retention checkpoint: 100ns ---
+solve \
+v1=0.0 v2=0.0 v3=0.0 \
+tstep=1e-10 \
+tstop=1.1287e-05
+
+save outf=RP_RESET_RET_100ns_HOLD.str
+
+solve \
+v1=0.0 v2=0.5 v3=0.0 \
+tstep=1e-11 \
+tstop=1.1289e-05
+
+save outf=RP_RESET_RET_100ns_READ.str
+
+solve \
+v1=0.0 v2=0.0 v3=0.0 \
+tstep=1e-11 \
+tstop=1.1290e-05
+
+# --- RP_RESET retention checkpoint: 1us ---
+solve \
+v1=0.0 v2=0.0 v3=0.0 \
+tstep=1e-10 \
+tstop=1.2290e-05
+
+save outf=RP_RESET_RET_1us_HOLD.str
+
+solve \
+v1=0.0 v2=0.5 v3=0.0 \
+tstep=1e-11 \
+tstop=1.2292e-05
+
+save outf=RP_RESET_RET_1us_READ.str
+
+solve \
+v1=0.0 v2=0.0 v3=0.0 \
+tstep=1e-11 \
+tstop=1.2293e-05
+
+# --- RP_RESET retention checkpoint: 10us ---
+solve \
+v1=0.0 v2=0.0 v3=0.0 \
+tstep=1e-10 \
+tstop=2.2293e-05
+
+save outf=RP_RESET_RET_10us_HOLD.str
+
+solve \
+v1=0.0 v2=0.5 v3=0.0 \
+tstep=1e-11 \
+tstop=2.2295e-05
+
+save outf=RP_RESET_RET_10us_READ.str
+
+solve \
+v1=0.0 v2=0.0 v3=0.0 \
+tstep=1e-11 \
+tstop=2.2296e-05
+
+# ============================================================
+# PHASE 3: 8x SET pulses again -- reversibility check
+# ============================================================
+
+# --- SET2 pulse 1 ---
+solve \
+v1=2.00 v2=0.0 v3=0.0 \
+tstep=1e-12 \
+tstop=2.2297e-05
+
+save outf=RP_SET2_01_PROGRAM.str
+
+solve \
+v1=0.0 v2=0.5 v3=0.0 \
+tstep=1e-11 \
+tstop=2.2299e-05
+
+save outf=RP_SET2_01_READ.str
+
+solve \
+v1=0.0 v2=0.0 v3=0.0 \
+tstep=1e-11 \
+tstop=2.2300e-05
+
+# --- SET2 pulse 2 ---
+solve \
+v1=2.00 v2=0.0 v3=0.0 \
+tstep=1e-12 \
+tstop=2.2301e-05
+
+save outf=RP_SET2_02_PROGRAM.str
+
+solve \
+v1=0.0 v2=0.5 v3=0.0 \
+tstep=1e-11 \
+tstop=2.2303e-05
+
+save outf=RP_SET2_02_READ.str
+
+solve \
+v1=0.0 v2=0.0 v3=0.0 \
+tstep=1e-11 \
+tstop=2.2304e-05
+
+# --- SET2 pulse 3 ---
+solve \
+v1=2.00 v2=0.0 v3=0.0 \
+tstep=1e-12 \
+tstop=2.2305e-05
+
+save outf=RP_SET2_03_PROGRAM.str
+
+solve \
+v1=0.0 v2=0.5 v3=0.0 \
+tstep=1e-11 \
+tstop=2.2307e-05
+
+save outf=RP_SET2_03_READ.str
+
+solve \
+v1=0.0 v2=0.0 v3=0.0 \
+tstep=1e-11 \
+tstop=2.2308e-05
+
+# --- SET2 pulse 4 ---
+solve \
+v1=2.00 v2=0.0 v3=0.0 \
+tstep=1e-12 \
+tstop=2.2309e-05
+
+save outf=RP_SET2_04_PROGRAM.str
+
+solve \
+v1=0.0 v2=0.5 v3=0.0 \
+tstep=1e-11 \
+tstop=2.2311e-05
+
+save outf=RP_SET2_04_READ.str
+
+solve \
+v1=0.0 v2=0.0 v3=0.0 \
+tstep=1e-11 \
+tstop=2.2312e-05
+
+# --- SET2 pulse 5 ---
+solve \
+v1=2.00 v2=0.0 v3=0.0 \
+tstep=1e-12 \
+tstop=2.2313e-05
+
+save outf=RP_SET2_05_PROGRAM.str
+
+solve \
+v1=0.0 v2=0.5 v3=0.0 \
+tstep=1e-11 \
+tstop=2.2315e-05
+
+save outf=RP_SET2_05_READ.str
+
+solve \
+v1=0.0 v2=0.0 v3=0.0 \
+tstep=1e-11 \
+tstop=2.2316e-05
+
+# --- SET2 pulse 6 ---
+solve \
+v1=2.00 v2=0.0 v3=0.0 \
+tstep=1e-12 \
+tstop=2.2317e-05
+
+save outf=RP_SET2_06_PROGRAM.str
+
+solve \
+v1=0.0 v2=0.5 v3=0.0 \
+tstep=1e-11 \
+tstop=2.2319e-05
+
+save outf=RP_SET2_06_READ.str
+
+solve \
+v1=0.0 v2=0.0 v3=0.0 \
+tstep=1e-11 \
+tstop=2.2320e-05
+
+# --- SET2 pulse 7 ---
+solve \
+v1=2.00 v2=0.0 v3=0.0 \
+tstep=1e-12 \
+tstop=2.2321e-05
+
+save outf=RP_SET2_07_PROGRAM.str
+
+solve \
+v1=0.0 v2=0.5 v3=0.0 \
+tstep=1e-11 \
+tstop=2.2323e-05
+
+save outf=RP_SET2_07_READ.str
+
+solve \
+v1=0.0 v2=0.0 v3=0.0 \
+tstep=1e-11 \
+tstop=2.2324e-05
+
+# --- SET2 pulse 8 ---
+solve \
+v1=2.00 v2=0.0 v3=0.0 \
+tstep=1e-12 \
+tstop=2.2325e-05
+
+save outf=RP_SET2_08_PROGRAM.str
+
+solve \
+v1=0.0 v2=0.5 v3=0.0 \
+tstep=1e-11 \
+tstop=2.2327e-05
+
+save outf=RP_SET2_08_READ.str
+
+solve \
+v1=0.0 v2=0.0 v3=0.0 \
+tstep=1e-11 \
+tstop=2.2328e-05
+
+# ============================================================
+# Final retention check
+# ============================================================
+
+# --- RP_SET2 retention checkpoint: 100ns ---
+solve \
+v1=0.0 v2=0.0 v3=0.0 \
+tstep=1e-10 \
+tstop=2.2428e-05
+
+save outf=RP_SET2_RET_100ns_HOLD.str
+
+solve \
+v1=0.0 v2=0.5 v3=0.0 \
+tstep=1e-11 \
+tstop=2.2430e-05
+
+save outf=RP_SET2_RET_100ns_READ.str
+
+solve \
+v1=0.0 v2=0.0 v3=0.0 \
+tstep=1e-11 \
+tstop=2.2431e-05
+
+# --- RP_SET2 retention checkpoint: 1us ---
+solve \
+v1=0.0 v2=0.0 v3=0.0 \
+tstep=1e-10 \
+tstop=2.3431e-05
+
+save outf=RP_SET2_RET_1us_HOLD.str
+
+solve \
+v1=0.0 v2=0.5 v3=0.0 \
+tstep=1e-11 \
+tstop=2.3433e-05
+
+save outf=RP_SET2_RET_1us_READ.str
+
+solve \
+v1=0.0 v2=0.0 v3=0.0 \
+tstep=1e-11 \
+tstop=2.3434e-05
+
+# --- RP_SET2 retention checkpoint: 10us ---
+solve \
+v1=0.0 v2=0.0 v3=0.0 \
+tstep=1e-10 \
+tstop=3.3434e-05
+
+save outf=RP_SET2_RET_10us_HOLD.str
+
+solve \
+v1=0.0 v2=0.5 v3=0.0 \
+tstep=1e-11 \
+tstop=3.3436e-05
+
+save outf=RP_SET2_RET_10us_READ.str
+
+solve \
+v1=0.0 v2=0.0 v3=0.0 \
+tstep=1e-11 \
+tstop=3.3437e-05
+
+
+# ============================================================
+# CLOSE LOG
+# ============================================================
+
+log off
+
+quit

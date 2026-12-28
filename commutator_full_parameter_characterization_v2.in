@@ -1,0 +1,578 @@
+go atlas
+
+# ============================================================================
+# COMMUTATOR - FULL STANDARD-PARAMETER CHARACTERIZATION SUITE (v2, CORRECTED)
+# ATLAS 5.28.1.R
+#
+# This is v2 of commutator_full_parameter_characterization.in, fixing two
+# bugs found when v1 was actually run:
+#
+#   BUG 1 (fatal, aborted the run): Section F reused small absolute tstop
+#   values (2.0e-8, 4.0e-8, ...) that only make sense starting fresh from
+#   solve init. But Section F continues the clock from Section E's fine-
+#   resolution work (~1.13e-7 s) without a solve init, so those tstop values
+#   were LOWER than the current simulation clock. ATLAS correctly rejected
+#   this ("Invalid TSTOP value specified") and the whole run aborted right
+#   after CFC_F_RESET_READ.str was saved. Fixed by adding the true running
+#   clock time as an offset to every tstop in that block, so Section F is
+#   still one continuous cycle, just at the correct absolute times.
+#
+#   BUG 2 (silent, empty logs): every section that used the continuous-ramp
+#   syntax `solve vstep=<step> vfinal=<target> name=<electrode>` (Sections
+#   A1, A2-read-sweep, A3, A4-sweep, C1, C2, C3, D1, D2, D3 -- i.e. every DC
+#   I-V sweep, every breakdown ramp, every C-V sweep) produced a completely
+#   empty .log file. That syntax is evidently not accepted the way this
+#   ATLAS 5.28.1.R build expects it. Fixed by replacing every one of those
+#   ramps with the SAME discrete-step `solve v1=... v2=... v3=... tstep=...
+#   tstop=...` pattern already proven (100% success rate) everywhere else
+#   in this project -- just applied point-by-point along the sweep instead
+#   of at one bias. Each point gets its own short settle (tstep << spacing)
+#   before the next bias step, so this is a quasi-static sweep, physically
+#   equivalent to the continuous ramp it replaces.
+#
+# Mesh/region/electrode/doping/trap/models/method blocks below are
+# unchanged from COMMUTATOR_RESET_SET_REVERSIBILITY.in / v1 of this deck.
+# Terminal convention unchanged: v1=bottomX (SET), v2=topX (READ),
+# v3=drainX (RESET).
+#
+# HONEST SCOPE NOTE FOR THE PAPER (unchanged from v1): this device is not a
+# transistor, so "Vth"/"subthreshold slope"/"breakdown voltage" below are
+# used in the general resistive-switching-device sense, not the MOSFET
+# inversion sense -- state that explicitly wherever tabulated. Breakdown in
+# Section C may be reported either as current runaway or solver
+# non-convergence; note which one occurred. Section D is single-frequency
+# (1 MHz) C-V, a starting point, not full dispersion characterization.
+# ============================================================================
+
+mesh space.mult=1.0
+x.mesh loc=0.00 spac=0.010
+x.mesh loc=0.09 spac=0.005
+x.mesh loc=0.10 spac=0.001
+x.mesh loc=0.15 spac=0.001
+x.mesh loc=0.16 spac=0.005
+x.mesh loc=0.20 spac=0.002
+x.mesh loc=0.25 spac=0.005
+x.mesh loc=0.30 spac=0.010
+x.mesh loc=0.34 spac=0.010
+x.mesh loc=0.40 spac=0.005
+x.mesh loc=0.50 spac=0.005
+x.mesh loc=0.55 spac=0.005
+x.mesh loc=0.70 spac=0.010
+
+y.mesh loc=0.00 spac=0.001
+y.mesh loc=0.01 spac=0.001
+y.mesh loc=0.05 spac=0.001
+y.mesh loc=0.10 spac=0.002
+y.mesh loc=0.15 spac=0.002
+y.mesh loc=0.20 spac=0.005
+
+region num=1 material=SiO2    x.min=0.00 x.max=0.10 y.min=0.00 y.max=0.20
+region num=2 material=Silicon x.min=0.10 x.max=0.15 y.min=0.15 y.max=0.20
+region num=3 material=Silicon x.min=0.10 x.max=0.15 y.min=0.10 y.max=0.15
+region num=4 material=Silicon x.min=0.10 x.max=0.15 y.min=0.05 y.max=0.10
+region num=5 material=Silicon x.min=0.10 x.max=0.15 y.min=0.00 y.max=0.05
+region num=6 material=Silicon x.min=0.15 x.max=0.30 y.min=0.00 y.max=0.05
+region num=7 material=SiO2    x.min=0.15 x.max=0.30 y.min=0.05 y.max=0.20
+region num=8 material=SiO2    x.min=0.30 x.max=0.70 y.min=0.00 y.max=0.20
+
+electrode name=bottomX x.min=0.10 x.max=0.15 y.min=0.20 y.max=0.20
+electrode name=topX    x.min=0.10 x.max=0.15 y.min=0.00 y.max=0.00
+electrode name=drainX  x.min=0.25 x.max=0.30 y.min=0.00 y.max=0.00
+
+contact name=bottomX aluminum
+contact name=topX    aluminum
+contact name=drainX  aluminum
+
+doping region=2 p.type conc=1.0e20 uniform
+doping region=3 n.type conc=1.0e10 uniform
+doping region=4 n.type conc=1.0e19 uniform
+doping region=5 n.type conc=1.0e15 uniform
+doping region=6 n.type conc=1.0e15 uniform
+
+trap region=5 acceptor density=5.0e19 e.level=0.40 degen=1 sign=1.0e-14 sigp=1.0e-14
+
+models srh fermi conmob fldmob print
+models region=2 bbt.std
+models region=3 bbt.std
+models region=4 bbt.std
+
+method newton autonr trap climit=1.0e-4 maxtraps=10 itlimit=150 dvmax=0.05
+
+# ============================================================================
+# SECTION A -- DC I-V SWEEPS (all three terminals)
+# ============================================================================
+log outf=CFC_A0_PROGRAM_TO_HIGH.log
+solve init
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=2.0e-8
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=4.0e-8
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=6.0e-8
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=8.0e-8
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.0e-7
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.1e-7
+solve v1=0.0 v2=0.0 v3=0.0 tstep=1e-11 tstop=1.13e-7
+save outf=CFC_A0_HIGH_STATE.str
+log off
+
+# A1: topX READ sweep, 0 -> 1.5V, HIGH state (Ion branch, R_on, transition slope)
+log outf=CFC_A1_READ_SWEEP_HIGH.log
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=1.1500000e-07
+solve v1=0.0000 v2=0.0500 v3=0.0000 tstep=5e-11 tstop=1.1700000e-07
+solve v1=0.0000 v2=0.1000 v3=0.0000 tstep=5e-11 tstop=1.1900000e-07
+solve v1=0.0000 v2=0.1500 v3=0.0000 tstep=5e-11 tstop=1.2100000e-07
+solve v1=0.0000 v2=0.2000 v3=0.0000 tstep=5e-11 tstop=1.2300000e-07
+solve v1=0.0000 v2=0.2500 v3=0.0000 tstep=5e-11 tstop=1.2500000e-07
+solve v1=0.0000 v2=0.3000 v3=0.0000 tstep=5e-11 tstop=1.2700000e-07
+solve v1=0.0000 v2=0.3500 v3=0.0000 tstep=5e-11 tstop=1.2900000e-07
+solve v1=0.0000 v2=0.4000 v3=0.0000 tstep=5e-11 tstop=1.3100000e-07
+solve v1=0.0000 v2=0.4500 v3=0.0000 tstep=5e-11 tstop=1.3300000e-07
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5e-11 tstop=1.3500000e-07
+solve v1=0.0000 v2=0.5500 v3=0.0000 tstep=5e-11 tstop=1.3700000e-07
+solve v1=0.0000 v2=0.6000 v3=0.0000 tstep=5e-11 tstop=1.3900000e-07
+solve v1=0.0000 v2=0.6500 v3=0.0000 tstep=5e-11 tstop=1.4100000e-07
+solve v1=0.0000 v2=0.7000 v3=0.0000 tstep=5e-11 tstop=1.4300000e-07
+solve v1=0.0000 v2=0.7500 v3=0.0000 tstep=5e-11 tstop=1.4500000e-07
+solve v1=0.0000 v2=0.8000 v3=0.0000 tstep=5e-11 tstop=1.4700000e-07
+solve v1=0.0000 v2=0.8500 v3=0.0000 tstep=5e-11 tstop=1.4900000e-07
+solve v1=0.0000 v2=0.9000 v3=0.0000 tstep=5e-11 tstop=1.5100000e-07
+solve v1=0.0000 v2=0.9500 v3=0.0000 tstep=5e-11 tstop=1.5300000e-07
+solve v1=0.0000 v2=1.0000 v3=0.0000 tstep=5e-11 tstop=1.5500000e-07
+solve v1=0.0000 v2=1.0500 v3=0.0000 tstep=5e-11 tstop=1.5700000e-07
+solve v1=0.0000 v2=1.1000 v3=0.0000 tstep=5e-11 tstop=1.5900000e-07
+solve v1=0.0000 v2=1.1500 v3=0.0000 tstep=5e-11 tstop=1.6100000e-07
+solve v1=0.0000 v2=1.2000 v3=0.0000 tstep=5e-11 tstop=1.6300000e-07
+solve v1=0.0000 v2=1.2500 v3=0.0000 tstep=5e-11 tstop=1.6500000e-07
+solve v1=0.0000 v2=1.3000 v3=0.0000 tstep=5e-11 tstop=1.6700000e-07
+solve v1=0.0000 v2=1.3500 v3=0.0000 tstep=5e-11 tstop=1.6900000e-07
+solve v1=0.0000 v2=1.4000 v3=0.0000 tstep=5e-11 tstop=1.7100000e-07
+solve v1=0.0000 v2=1.4500 v3=0.0000 tstep=5e-11 tstop=1.7300000e-07
+solve v1=0.0000 v2=1.5000 v3=0.0000 tstep=5e-11 tstop=1.7500000e-07
+log off
+
+# A2: reload HIGH-state preconditioning already done above; RESET it, then
+#     sweep topX so A1/A2 are directly comparable at same preconditioning
+log outf=CFC_A2_SET_RESET.log
+solve v1=0.0 v2=0.0 v3=-0.8 tstep=1e-12 tstop=1.7600000e-07
+solve v1=0.0 v2=0.0 v3=0.0  tstep=1e-11 tstop=1.7800000e-07
+save outf=CFC_A2_RESET_STATE.str
+log off
+
+# A2 (cont.): topX READ sweep, 0 -> 1.5V, RESET state (Ioff branch)
+log outf=CFC_A2_READ_SWEEP_RESET.log
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=1.8000000e-07
+solve v1=0.0000 v2=0.0500 v3=0.0000 tstep=5e-11 tstop=1.8200000e-07
+solve v1=0.0000 v2=0.1000 v3=0.0000 tstep=5e-11 tstop=1.8400000e-07
+solve v1=0.0000 v2=0.1500 v3=0.0000 tstep=5e-11 tstop=1.8600000e-07
+solve v1=0.0000 v2=0.2000 v3=0.0000 tstep=5e-11 tstop=1.8800000e-07
+solve v1=0.0000 v2=0.2500 v3=0.0000 tstep=5e-11 tstop=1.9000000e-07
+solve v1=0.0000 v2=0.3000 v3=0.0000 tstep=5e-11 tstop=1.9200000e-07
+solve v1=0.0000 v2=0.3500 v3=0.0000 tstep=5e-11 tstop=1.9400000e-07
+solve v1=0.0000 v2=0.4000 v3=0.0000 tstep=5e-11 tstop=1.9600000e-07
+solve v1=0.0000 v2=0.4500 v3=0.0000 tstep=5e-11 tstop=1.9800000e-07
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5e-11 tstop=2.0000000e-07
+solve v1=0.0000 v2=0.5500 v3=0.0000 tstep=5e-11 tstop=2.0200000e-07
+solve v1=0.0000 v2=0.6000 v3=0.0000 tstep=5e-11 tstop=2.0400000e-07
+solve v1=0.0000 v2=0.6500 v3=0.0000 tstep=5e-11 tstop=2.0600000e-07
+solve v1=0.0000 v2=0.7000 v3=0.0000 tstep=5e-11 tstop=2.0800000e-07
+solve v1=0.0000 v2=0.7500 v3=0.0000 tstep=5e-11 tstop=2.1000000e-07
+solve v1=0.0000 v2=0.8000 v3=0.0000 tstep=5e-11 tstop=2.1200000e-07
+solve v1=0.0000 v2=0.8500 v3=0.0000 tstep=5e-11 tstop=2.1400000e-07
+solve v1=0.0000 v2=0.9000 v3=0.0000 tstep=5e-11 tstop=2.1600000e-07
+solve v1=0.0000 v2=0.9500 v3=0.0000 tstep=5e-11 tstop=2.1800000e-07
+solve v1=0.0000 v2=1.0000 v3=0.0000 tstep=5e-11 tstop=2.2000000e-07
+solve v1=0.0000 v2=1.0500 v3=0.0000 tstep=5e-11 tstop=2.2200000e-07
+solve v1=0.0000 v2=1.1000 v3=0.0000 tstep=5e-11 tstop=2.2400000e-07
+solve v1=0.0000 v2=1.1500 v3=0.0000 tstep=5e-11 tstop=2.2600000e-07
+solve v1=0.0000 v2=1.2000 v3=0.0000 tstep=5e-11 tstop=2.2800000e-07
+solve v1=0.0000 v2=1.2500 v3=0.0000 tstep=5e-11 tstop=2.3000000e-07
+solve v1=0.0000 v2=1.3000 v3=0.0000 tstep=5e-11 tstop=2.3200000e-07
+solve v1=0.0000 v2=1.3500 v3=0.0000 tstep=5e-11 tstop=2.3400000e-07
+solve v1=0.0000 v2=1.4000 v3=0.0000 tstep=5e-11 tstop=2.3600000e-07
+solve v1=0.0000 v2=1.4500 v3=0.0000 tstep=5e-11 tstop=2.3800000e-07
+solve v1=0.0000 v2=1.5000 v3=0.0000 tstep=5e-11 tstop=2.4000000e-07
+log off
+
+# A3: bottomX (SET-branch) forward sweep, 0 -> 3.0V, from RESET state -> V_SET knee
+log outf=CFC_A3_BOTTOMX_SET_SWEEP.log
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=2.4200000e-07
+solve v1=0.1000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=2.4400000e-07
+solve v1=0.2000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=2.4600000e-07
+solve v1=0.3000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=2.4800000e-07
+solve v1=0.4000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=2.5000000e-07
+solve v1=0.5000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=2.5200000e-07
+solve v1=0.6000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=2.5400000e-07
+solve v1=0.7000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=2.5600000e-07
+solve v1=0.8000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=2.5800000e-07
+solve v1=0.9000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=2.6000000e-07
+solve v1=1.0000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=2.6200000e-07
+solve v1=1.1000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=2.6400000e-07
+solve v1=1.2000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=2.6600000e-07
+solve v1=1.3000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=2.6800000e-07
+solve v1=1.4000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=2.7000000e-07
+solve v1=1.5000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=2.7200000e-07
+solve v1=1.6000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=2.7400000e-07
+solve v1=1.7000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=2.7600000e-07
+solve v1=1.8000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=2.7800000e-07
+solve v1=1.9000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=2.8000000e-07
+solve v1=2.0000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=2.8200000e-07
+solve v1=2.1000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=2.8400000e-07
+solve v1=2.2000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=2.8600000e-07
+solve v1=2.3000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=2.8800000e-07
+solve v1=2.4000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=2.9000000e-07
+solve v1=2.5000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=2.9200000e-07
+solve v1=2.6000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=2.9400000e-07
+solve v1=2.7000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=2.9600000e-07
+solve v1=2.8000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=2.9800000e-07
+solve v1=2.9000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=3.0000000e-07
+solve v1=3.0000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=3.0200000e-07
+log off
+
+# A4: fresh program to HIGH (independent of A3's disturbance), then
+#     drainX (RESET-branch) reverse sweep -> V_RESET knee
+log outf=CFC_A4_PROGRAM_TO_HIGH2.log
+solve init
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=2.0e-8
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=4.0e-8
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=6.0e-8
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=8.0e-8
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.0e-7
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.1e-7
+solve v1=0.0 v2=0.0 v3=0.0 tstep=1e-11 tstop=1.13e-7
+log off
+
+# A4 (cont.): drainX reverse sweep, 0 -> -2.0V
+log outf=CFC_A4_DRAINX_RESET_SWEEP.log
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=1.1500000e-07
+solve v1=0.0000 v2=0.0000 v3=-0.1000 tstep=5e-11 tstop=1.1700000e-07
+solve v1=0.0000 v2=0.0000 v3=-0.2000 tstep=5e-11 tstop=1.1900000e-07
+solve v1=0.0000 v2=0.0000 v3=-0.3000 tstep=5e-11 tstop=1.2100000e-07
+solve v1=0.0000 v2=0.0000 v3=-0.4000 tstep=5e-11 tstop=1.2300000e-07
+solve v1=0.0000 v2=0.0000 v3=-0.5000 tstep=5e-11 tstop=1.2500000e-07
+solve v1=0.0000 v2=0.0000 v3=-0.6000 tstep=5e-11 tstop=1.2700000e-07
+solve v1=0.0000 v2=0.0000 v3=-0.7000 tstep=5e-11 tstop=1.2900000e-07
+solve v1=0.0000 v2=0.0000 v3=-0.8000 tstep=5e-11 tstop=1.3100000e-07
+solve v1=0.0000 v2=0.0000 v3=-0.9000 tstep=5e-11 tstop=1.3300000e-07
+solve v1=0.0000 v2=0.0000 v3=-1.0000 tstep=5e-11 tstop=1.3500000e-07
+solve v1=0.0000 v2=0.0000 v3=-1.1000 tstep=5e-11 tstop=1.3700000e-07
+solve v1=0.0000 v2=0.0000 v3=-1.2000 tstep=5e-11 tstop=1.3900000e-07
+solve v1=0.0000 v2=0.0000 v3=-1.3000 tstep=5e-11 tstop=1.4100000e-07
+solve v1=0.0000 v2=0.0000 v3=-1.4000 tstep=5e-11 tstop=1.4300000e-07
+solve v1=0.0000 v2=0.0000 v3=-1.5000 tstep=5e-11 tstop=1.4500000e-07
+solve v1=0.0000 v2=0.0000 v3=-1.6000 tstep=5e-11 tstop=1.4700000e-07
+solve v1=0.0000 v2=0.0000 v3=-1.7000 tstep=5e-11 tstop=1.4900000e-07
+solve v1=0.0000 v2=0.0000 v3=-1.8000 tstep=5e-11 tstop=1.5100000e-07
+solve v1=0.0000 v2=0.0000 v3=-1.9000 tstep=5e-11 tstop=1.5300000e-07
+solve v1=0.0000 v2=0.0000 v3=-2.0000 tstep=5e-11 tstop=1.5500000e-07
+log off
+
+# ============================================================================
+# SECTION B -- LEAKAGE / OFF-STATE CHARACTERIZATION (unchanged from v1; this
+# section ran fine and produced a clean converged leakage floor)
+# ============================================================================
+log outf=CFC_B_PROGRAM_TO_RESET.log
+solve init
+solve v1=0.0 v2=0.0 v3=-0.8 tstep=1e-12 tstop=1.0e-9
+solve v1=0.0 v2=0.0 v3=0.0  tstep=1e-11 tstop=3.0e-9
+log off
+
+log outf=CFC_B_LEAKAGE_HOLD.log
+solve v1=0.0 v2=0.1 v3=0.0 tstep=1e-9  tstop=1.0e-6
+solve v1=0.0 v2=0.1 v3=0.0 tstep=1e-7  tstop=1.0e-5
+solve v1=0.0 v2=0.1 v3=0.0 tstep=1e-6  tstop=1.0e-4
+solve v1=0.0 v2=0.1 v3=0.0 tstep=1e-5  tstop=1.0e-3
+log off
+
+# ============================================================================
+# SECTION C -- BREAKDOWN VOLTAGE (forward and reverse), each terminal
+# ============================================================================
+solve init
+# C1: bottomX forward breakdown, 0 -> 8.0V
+log outf=CFC_C1_BOTTOMX_FWD_BREAKDOWN.log
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=2.0000000e-09
+solve v1=0.2000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=4.0000000e-09
+solve v1=0.4000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=6.0000000e-09
+solve v1=0.6000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=8.0000000e-09
+solve v1=0.8000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=1.0000000e-08
+solve v1=1.0000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=1.2000000e-08
+solve v1=1.2000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=1.4000000e-08
+solve v1=1.4000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=1.6000000e-08
+solve v1=1.6000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=1.8000000e-08
+solve v1=1.8000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=2.0000000e-08
+solve v1=2.0000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=2.2000000e-08
+solve v1=2.2000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=2.4000000e-08
+solve v1=2.4000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=2.6000000e-08
+solve v1=2.6000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=2.8000000e-08
+solve v1=2.8000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=3.0000000e-08
+solve v1=3.0000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=3.2000000e-08
+solve v1=3.2000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=3.4000000e-08
+solve v1=3.4000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=3.6000000e-08
+solve v1=3.6000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=3.8000000e-08
+solve v1=3.8000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=4.0000000e-08
+solve v1=4.0000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=4.2000000e-08
+solve v1=4.2000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=4.4000000e-08
+solve v1=4.4000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=4.6000000e-08
+solve v1=4.6000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=4.8000000e-08
+solve v1=4.8000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=5.0000000e-08
+solve v1=5.0000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=5.2000000e-08
+solve v1=5.2000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=5.4000000e-08
+solve v1=5.4000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=5.6000000e-08
+solve v1=5.6000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=5.8000000e-08
+solve v1=5.8000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=6.0000000e-08
+solve v1=6.0000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=6.2000000e-08
+solve v1=6.2000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=6.4000000e-08
+solve v1=6.4000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=6.6000000e-08
+solve v1=6.6000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=6.8000000e-08
+solve v1=6.8000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=7.0000000e-08
+solve v1=7.0000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=7.2000000e-08
+solve v1=7.2000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=7.4000000e-08
+solve v1=7.4000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=7.6000000e-08
+solve v1=7.6000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=7.8000000e-08
+solve v1=7.8000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=8.0000000e-08
+solve v1=8.0000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=8.2000000e-08
+log off
+
+solve init
+# C2: drainX reverse breakdown, 0 -> -8.0V
+log outf=CFC_C2_DRAINX_REV_BREAKDOWN.log
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=2.0000000e-09
+solve v1=0.0000 v2=0.0000 v3=-0.2000 tstep=5e-11 tstop=4.0000000e-09
+solve v1=0.0000 v2=0.0000 v3=-0.4000 tstep=5e-11 tstop=6.0000000e-09
+solve v1=0.0000 v2=0.0000 v3=-0.6000 tstep=5e-11 tstop=8.0000000e-09
+solve v1=0.0000 v2=0.0000 v3=-0.8000 tstep=5e-11 tstop=1.0000000e-08
+solve v1=0.0000 v2=0.0000 v3=-1.0000 tstep=5e-11 tstop=1.2000000e-08
+solve v1=0.0000 v2=0.0000 v3=-1.2000 tstep=5e-11 tstop=1.4000000e-08
+solve v1=0.0000 v2=0.0000 v3=-1.4000 tstep=5e-11 tstop=1.6000000e-08
+solve v1=0.0000 v2=0.0000 v3=-1.6000 tstep=5e-11 tstop=1.8000000e-08
+solve v1=0.0000 v2=0.0000 v3=-1.8000 tstep=5e-11 tstop=2.0000000e-08
+solve v1=0.0000 v2=0.0000 v3=-2.0000 tstep=5e-11 tstop=2.2000000e-08
+solve v1=0.0000 v2=0.0000 v3=-2.2000 tstep=5e-11 tstop=2.4000000e-08
+solve v1=0.0000 v2=0.0000 v3=-2.4000 tstep=5e-11 tstop=2.6000000e-08
+solve v1=0.0000 v2=0.0000 v3=-2.6000 tstep=5e-11 tstop=2.8000000e-08
+solve v1=0.0000 v2=0.0000 v3=-2.8000 tstep=5e-11 tstop=3.0000000e-08
+solve v1=0.0000 v2=0.0000 v3=-3.0000 tstep=5e-11 tstop=3.2000000e-08
+solve v1=0.0000 v2=0.0000 v3=-3.2000 tstep=5e-11 tstop=3.4000000e-08
+solve v1=0.0000 v2=0.0000 v3=-3.4000 tstep=5e-11 tstop=3.6000000e-08
+solve v1=0.0000 v2=0.0000 v3=-3.6000 tstep=5e-11 tstop=3.8000000e-08
+solve v1=0.0000 v2=0.0000 v3=-3.8000 tstep=5e-11 tstop=4.0000000e-08
+solve v1=0.0000 v2=0.0000 v3=-4.0000 tstep=5e-11 tstop=4.2000000e-08
+solve v1=0.0000 v2=0.0000 v3=-4.2000 tstep=5e-11 tstop=4.4000000e-08
+solve v1=0.0000 v2=0.0000 v3=-4.4000 tstep=5e-11 tstop=4.6000000e-08
+solve v1=0.0000 v2=0.0000 v3=-4.6000 tstep=5e-11 tstop=4.8000000e-08
+solve v1=0.0000 v2=0.0000 v3=-4.8000 tstep=5e-11 tstop=5.0000000e-08
+solve v1=0.0000 v2=0.0000 v3=-5.0000 tstep=5e-11 tstop=5.2000000e-08
+solve v1=0.0000 v2=0.0000 v3=-5.2000 tstep=5e-11 tstop=5.4000000e-08
+solve v1=0.0000 v2=0.0000 v3=-5.4000 tstep=5e-11 tstop=5.6000000e-08
+solve v1=0.0000 v2=0.0000 v3=-5.6000 tstep=5e-11 tstop=5.8000000e-08
+solve v1=0.0000 v2=0.0000 v3=-5.8000 tstep=5e-11 tstop=6.0000000e-08
+solve v1=0.0000 v2=0.0000 v3=-6.0000 tstep=5e-11 tstop=6.2000000e-08
+solve v1=0.0000 v2=0.0000 v3=-6.2000 tstep=5e-11 tstop=6.4000000e-08
+solve v1=0.0000 v2=0.0000 v3=-6.4000 tstep=5e-11 tstop=6.6000000e-08
+solve v1=0.0000 v2=0.0000 v3=-6.6000 tstep=5e-11 tstop=6.8000000e-08
+solve v1=0.0000 v2=0.0000 v3=-6.8000 tstep=5e-11 tstop=7.0000000e-08
+solve v1=0.0000 v2=0.0000 v3=-7.0000 tstep=5e-11 tstop=7.2000000e-08
+solve v1=0.0000 v2=0.0000 v3=-7.2000 tstep=5e-11 tstop=7.4000000e-08
+solve v1=0.0000 v2=0.0000 v3=-7.4000 tstep=5e-11 tstop=7.6000000e-08
+solve v1=0.0000 v2=0.0000 v3=-7.6000 tstep=5e-11 tstop=7.8000000e-08
+solve v1=0.0000 v2=0.0000 v3=-7.8000 tstep=5e-11 tstop=8.0000000e-08
+solve v1=0.0000 v2=0.0000 v3=-8.0000 tstep=5e-11 tstop=8.2000000e-08
+log off
+
+solve init
+# C3: topX forward breakdown, 0 -> 8.0V
+log outf=CFC_C3_TOPX_FWD_BREAKDOWN.log
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=2.0000000e-09
+solve v1=0.0000 v2=0.2000 v3=0.0000 tstep=5e-11 tstop=4.0000000e-09
+solve v1=0.0000 v2=0.4000 v3=0.0000 tstep=5e-11 tstop=6.0000000e-09
+solve v1=0.0000 v2=0.6000 v3=0.0000 tstep=5e-11 tstop=8.0000000e-09
+solve v1=0.0000 v2=0.8000 v3=0.0000 tstep=5e-11 tstop=1.0000000e-08
+solve v1=0.0000 v2=1.0000 v3=0.0000 tstep=5e-11 tstop=1.2000000e-08
+solve v1=0.0000 v2=1.2000 v3=0.0000 tstep=5e-11 tstop=1.4000000e-08
+solve v1=0.0000 v2=1.4000 v3=0.0000 tstep=5e-11 tstop=1.6000000e-08
+solve v1=0.0000 v2=1.6000 v3=0.0000 tstep=5e-11 tstop=1.8000000e-08
+solve v1=0.0000 v2=1.8000 v3=0.0000 tstep=5e-11 tstop=2.0000000e-08
+solve v1=0.0000 v2=2.0000 v3=0.0000 tstep=5e-11 tstop=2.2000000e-08
+solve v1=0.0000 v2=2.2000 v3=0.0000 tstep=5e-11 tstop=2.4000000e-08
+solve v1=0.0000 v2=2.4000 v3=0.0000 tstep=5e-11 tstop=2.6000000e-08
+solve v1=0.0000 v2=2.6000 v3=0.0000 tstep=5e-11 tstop=2.8000000e-08
+solve v1=0.0000 v2=2.8000 v3=0.0000 tstep=5e-11 tstop=3.0000000e-08
+solve v1=0.0000 v2=3.0000 v3=0.0000 tstep=5e-11 tstop=3.2000000e-08
+solve v1=0.0000 v2=3.2000 v3=0.0000 tstep=5e-11 tstop=3.4000000e-08
+solve v1=0.0000 v2=3.4000 v3=0.0000 tstep=5e-11 tstop=3.6000000e-08
+solve v1=0.0000 v2=3.6000 v3=0.0000 tstep=5e-11 tstop=3.8000000e-08
+solve v1=0.0000 v2=3.8000 v3=0.0000 tstep=5e-11 tstop=4.0000000e-08
+solve v1=0.0000 v2=4.0000 v3=0.0000 tstep=5e-11 tstop=4.2000000e-08
+solve v1=0.0000 v2=4.2000 v3=0.0000 tstep=5e-11 tstop=4.4000000e-08
+solve v1=0.0000 v2=4.4000 v3=0.0000 tstep=5e-11 tstop=4.6000000e-08
+solve v1=0.0000 v2=4.6000 v3=0.0000 tstep=5e-11 tstop=4.8000000e-08
+solve v1=0.0000 v2=4.8000 v3=0.0000 tstep=5e-11 tstop=5.0000000e-08
+solve v1=0.0000 v2=5.0000 v3=0.0000 tstep=5e-11 tstop=5.2000000e-08
+solve v1=0.0000 v2=5.2000 v3=0.0000 tstep=5e-11 tstop=5.4000000e-08
+solve v1=0.0000 v2=5.4000 v3=0.0000 tstep=5e-11 tstop=5.6000000e-08
+solve v1=0.0000 v2=5.6000 v3=0.0000 tstep=5e-11 tstop=5.8000000e-08
+solve v1=0.0000 v2=5.8000 v3=0.0000 tstep=5e-11 tstop=6.0000000e-08
+solve v1=0.0000 v2=6.0000 v3=0.0000 tstep=5e-11 tstop=6.2000000e-08
+solve v1=0.0000 v2=6.2000 v3=0.0000 tstep=5e-11 tstop=6.4000000e-08
+solve v1=0.0000 v2=6.4000 v3=0.0000 tstep=5e-11 tstop=6.6000000e-08
+solve v1=0.0000 v2=6.6000 v3=0.0000 tstep=5e-11 tstop=6.8000000e-08
+solve v1=0.0000 v2=6.8000 v3=0.0000 tstep=5e-11 tstop=7.0000000e-08
+solve v1=0.0000 v2=7.0000 v3=0.0000 tstep=5e-11 tstop=7.2000000e-08
+solve v1=0.0000 v2=7.2000 v3=0.0000 tstep=5e-11 tstop=7.4000000e-08
+solve v1=0.0000 v2=7.4000 v3=0.0000 tstep=5e-11 tstop=7.6000000e-08
+solve v1=0.0000 v2=7.6000 v3=0.0000 tstep=5e-11 tstop=7.8000000e-08
+solve v1=0.0000 v2=7.8000 v3=0.0000 tstep=5e-11 tstop=8.0000000e-08
+solve v1=0.0000 v2=8.0000 v3=0.0000 tstep=5e-11 tstop=8.2000000e-08
+log off
+
+# ============================================================================
+# SECTION D -- SMALL-SIGNAL CAPACITANCE-VOLTAGE (C-V), 1 MHz
+# ============================================================================
+log outf=CFC_D0_PROGRAM_TO_HIGH3.log
+solve init
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=2.0e-8
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=4.0e-8
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=6.0e-8
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=8.0e-8
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.0e-7
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.1e-7
+solve v1=0.0 v2=0.0 v3=0.0 tstep=1e-11 tstop=1.13e-7
+log off
+
+# D1: topX C-V, 0 -> 1.5V, 1 MHz, from HIGH state
+log outf=CFC_D1_CV_TOPX_1MHZ.log
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=1.1500000e-07 ac freq=1e6
+solve v1=0.0000 v2=0.1000 v3=0.0000 tstep=5e-11 tstop=1.1700000e-07 ac freq=1e6
+solve v1=0.0000 v2=0.2000 v3=0.0000 tstep=5e-11 tstop=1.1900000e-07 ac freq=1e6
+solve v1=0.0000 v2=0.3000 v3=0.0000 tstep=5e-11 tstop=1.2100000e-07 ac freq=1e6
+solve v1=0.0000 v2=0.4000 v3=0.0000 tstep=5e-11 tstop=1.2300000e-07 ac freq=1e6
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=5e-11 tstop=1.2500000e-07 ac freq=1e6
+solve v1=0.0000 v2=0.6000 v3=0.0000 tstep=5e-11 tstop=1.2700000e-07 ac freq=1e6
+solve v1=0.0000 v2=0.7000 v3=0.0000 tstep=5e-11 tstop=1.2900000e-07 ac freq=1e6
+solve v1=0.0000 v2=0.8000 v3=0.0000 tstep=5e-11 tstop=1.3100000e-07 ac freq=1e6
+solve v1=0.0000 v2=0.9000 v3=0.0000 tstep=5e-11 tstop=1.3300000e-07 ac freq=1e6
+solve v1=0.0000 v2=1.0000 v3=0.0000 tstep=5e-11 tstop=1.3500000e-07 ac freq=1e6
+solve v1=0.0000 v2=1.1000 v3=0.0000 tstep=5e-11 tstop=1.3700000e-07 ac freq=1e6
+solve v1=0.0000 v2=1.2000 v3=0.0000 tstep=5e-11 tstop=1.3900000e-07 ac freq=1e6
+solve v1=0.0000 v2=1.3000 v3=0.0000 tstep=5e-11 tstop=1.4100000e-07 ac freq=1e6
+solve v1=0.0000 v2=1.4000 v3=0.0000 tstep=5e-11 tstop=1.4300000e-07 ac freq=1e6
+solve v1=0.0000 v2=1.5000 v3=0.0000 tstep=5e-11 tstop=1.4500000e-07 ac freq=1e6
+log off
+
+solve init
+# D2: bottomX C-V, 0 -> 2.0V, 1 MHz
+log outf=CFC_D2_CV_BOTTOMX_1MHZ.log
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=2.0000000e-09 ac freq=1e6
+solve v1=0.1000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=4.0000000e-09 ac freq=1e6
+solve v1=0.2000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=6.0000000e-09 ac freq=1e6
+solve v1=0.3000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=8.0000000e-09 ac freq=1e6
+solve v1=0.4000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=1.0000000e-08 ac freq=1e6
+solve v1=0.5000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=1.2000000e-08 ac freq=1e6
+solve v1=0.6000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=1.4000000e-08 ac freq=1e6
+solve v1=0.7000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=1.6000000e-08 ac freq=1e6
+solve v1=0.8000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=1.8000000e-08 ac freq=1e6
+solve v1=0.9000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=2.0000000e-08 ac freq=1e6
+solve v1=1.0000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=2.2000000e-08 ac freq=1e6
+solve v1=1.1000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=2.4000000e-08 ac freq=1e6
+solve v1=1.2000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=2.6000000e-08 ac freq=1e6
+solve v1=1.3000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=2.8000000e-08 ac freq=1e6
+solve v1=1.4000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=3.0000000e-08 ac freq=1e6
+solve v1=1.5000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=3.2000000e-08 ac freq=1e6
+solve v1=1.6000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=3.4000000e-08 ac freq=1e6
+solve v1=1.7000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=3.6000000e-08 ac freq=1e6
+solve v1=1.8000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=3.8000000e-08 ac freq=1e6
+solve v1=1.9000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=4.0000000e-08 ac freq=1e6
+solve v1=2.0000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=4.2000000e-08 ac freq=1e6
+log off
+
+solve init
+# D3: drainX C-V, 0 -> -2.0V, 1 MHz
+log outf=CFC_D3_CV_DRAINX_1MHZ.log
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=5e-11 tstop=2.0000000e-09 ac freq=1e6
+solve v1=0.0000 v2=0.0000 v3=-0.1000 tstep=5e-11 tstop=4.0000000e-09 ac freq=1e6
+solve v1=0.0000 v2=0.0000 v3=-0.2000 tstep=5e-11 tstop=6.0000000e-09 ac freq=1e6
+solve v1=0.0000 v2=0.0000 v3=-0.3000 tstep=5e-11 tstop=8.0000000e-09 ac freq=1e6
+solve v1=0.0000 v2=0.0000 v3=-0.4000 tstep=5e-11 tstop=1.0000000e-08 ac freq=1e6
+solve v1=0.0000 v2=0.0000 v3=-0.5000 tstep=5e-11 tstop=1.2000000e-08 ac freq=1e6
+solve v1=0.0000 v2=0.0000 v3=-0.6000 tstep=5e-11 tstop=1.4000000e-08 ac freq=1e6
+solve v1=0.0000 v2=0.0000 v3=-0.7000 tstep=5e-11 tstop=1.6000000e-08 ac freq=1e6
+solve v1=0.0000 v2=0.0000 v3=-0.8000 tstep=5e-11 tstop=1.8000000e-08 ac freq=1e6
+solve v1=0.0000 v2=0.0000 v3=-0.9000 tstep=5e-11 tstop=2.0000000e-08 ac freq=1e6
+solve v1=0.0000 v2=0.0000 v3=-1.0000 tstep=5e-11 tstop=2.2000000e-08 ac freq=1e6
+solve v1=0.0000 v2=0.0000 v3=-1.1000 tstep=5e-11 tstop=2.4000000e-08 ac freq=1e6
+solve v1=0.0000 v2=0.0000 v3=-1.2000 tstep=5e-11 tstop=2.6000000e-08 ac freq=1e6
+solve v1=0.0000 v2=0.0000 v3=-1.3000 tstep=5e-11 tstop=2.8000000e-08 ac freq=1e6
+solve v1=0.0000 v2=0.0000 v3=-1.4000 tstep=5e-11 tstop=3.0000000e-08 ac freq=1e6
+solve v1=0.0000 v2=0.0000 v3=-1.5000 tstep=5e-11 tstop=3.2000000e-08 ac freq=1e6
+solve v1=0.0000 v2=0.0000 v3=-1.6000 tstep=5e-11 tstop=3.4000000e-08 ac freq=1e6
+solve v1=0.0000 v2=0.0000 v3=-1.7000 tstep=5e-11 tstop=3.6000000e-08 ac freq=1e6
+solve v1=0.0000 v2=0.0000 v3=-1.8000 tstep=5e-11 tstop=3.8000000e-08 ac freq=1e6
+solve v1=0.0000 v2=0.0000 v3=-1.9000 tstep=5e-11 tstop=4.0000000e-08 ac freq=1e6
+solve v1=0.0000 v2=0.0000 v3=-2.0000 tstep=5e-11 tstop=4.2000000e-08 ac freq=1e6
+log off
+
+# ============================================================================
+# SECTION E -- FINE-RESOLUTION SWITCHING TRANSIENT (unchanged from v1; this
+# section ran fine and captured the SET/RESET edges as intended)
+# ============================================================================
+log outf=CFC_E1_SET_EDGE_FINE.log
+solve init
+solve v1=2.0 v2=0.0 v3=0.0 tstep=2e-14 tstop=2.0e-14
+solve v1=2.0 v2=0.0 v3=0.0 tstep=2e-14 tstop=4.0e-14
+solve v1=2.0 v2=0.0 v3=0.0 tstep=2e-14 tstop=6.0e-14
+solve v1=2.0 v2=0.0 v3=0.0 tstep=2e-14 tstop=8.0e-14
+solve v1=2.0 v2=0.0 v3=0.0 tstep=2e-14 tstop=1.0e-13
+solve v1=2.0 v2=0.0 v3=0.0 tstep=2e-13 tstop=1.2e-13
+solve v1=2.0 v2=0.0 v3=0.0 tstep=2e-13 tstop=1.4e-13
+solve v1=2.0 v2=0.0 v3=0.0 tstep=2e-13 tstop=1.6e-13
+solve v1=2.0 v2=0.0 v3=0.0 tstep=2e-13 tstop=1.8e-13
+solve v1=2.0 v2=0.0 v3=0.0 tstep=2e-13 tstop=2.0e-13
+solve v1=2.0 v2=0.0 v3=0.0 tstep=2e-12 tstop=4.0e-13
+solve v1=2.0 v2=0.0 v3=0.0 tstep=2e-12 tstop=6.0e-13
+solve v1=2.0 v2=0.0 v3=0.0 tstep=2e-12 tstop=8.0e-13
+solve v1=2.0 v2=0.0 v3=0.0 tstep=2e-12 tstop=1.0e-12
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-11 tstop=2.0e-11
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-11 tstop=4.0e-11
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-11 tstop=6.0e-11
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-11 tstop=8.0e-11
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-11 tstop=1.0e-10
+log off
+
+log outf=CFC_E2_RESET_EDGE_FINE.log
+solve v1=0.0 v2=0.0 v3=0.0 tstep=1e-11 tstop=1.13e-7
+solve v1=0.0 v2=0.0 v3=-0.8 tstep=2e-14 tstop=1.1300002e-7
+solve v1=0.0 v2=0.0 v3=-0.8 tstep=2e-14 tstop=1.1300004e-7
+solve v1=0.0 v2=0.0 v3=-0.8 tstep=2e-14 tstop=1.1300006e-7
+solve v1=0.0 v2=0.0 v3=-0.8 tstep=2e-14 tstop=1.1300008e-7
+solve v1=0.0 v2=0.0 v3=-0.8 tstep=2e-14 tstop=1.1300010e-7
+solve v1=0.0 v2=0.0 v3=-0.8 tstep=2e-13 tstop=1.1300030e-7
+solve v1=0.0 v2=0.0 v3=-0.8 tstep=2e-13 tstop=1.1300050e-7
+solve v1=0.0 v2=0.0 v3=-0.8 tstep=2e-13 tstop=1.1300070e-7
+solve v1=0.0 v2=0.0 v3=-0.8 tstep=2e-13 tstop=1.1300090e-7
+solve v1=0.0 v2=0.0 v3=-0.8 tstep=2e-13 tstop=1.1300110e-7
+solve v1=0.0 v2=0.0 v3=-0.8 tstep=2e-12 tstop=1.1300310e-7
+solve v1=0.0 v2=0.0 v3=-0.8 tstep=2e-12 tstop=1.1300510e-7
+solve v1=0.0 v2=0.0 v3=-0.8 tstep=2e-12 tstop=1.1300710e-7
+solve v1=0.0 v2=0.0 v3=-0.8 tstep=2e-12 tstop=1.1300910e-7
+solve v1=0.0 v2=0.0 v3=-0.8 tstep=1e-11 tstop=1.1301910e-7
+log off
+
+# ============================================================================
+# SECTION F -- POWER/ENERGY RE-EXTRACTION AT FULL TRANSIENT RESOLUTION (FIXED)
+# tstop values below = original v1 offsets (2.0e-8, 4.0e-8, ...) PLUS the true
+# running clock time at the start of this section (t0 = 1.1302910e-7 s,
+# carried over from Section E / the RESET-state read), so the clock stays
+# strictly increasing and ATLAS will not reject the first solve statement.
+# ============================================================================
+log outf=CFC_F_FULL_CYCLE_FINE.log
+solve v1=0.0 v2=0.5 v3=0.0 tstep=1e-11 tstop=1.1302910e-7
+save outf=CFC_F_RESET_READ.str
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.3302910e-07
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.5302910e-07
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.7302910e-07
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=1.9302910e-07
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=2.1302910e-07
+solve v1=2.0 v2=0.0 v3=0.0 tstep=1e-12 tstop=2.2302910e-07
+solve v1=0.0 v2=0.5 v3=0.0 tstep=1e-11 tstop=2.2602910e-07
+save outf=CFC_F_HIGH_READ.str
+log off
+
+log off
+quit
