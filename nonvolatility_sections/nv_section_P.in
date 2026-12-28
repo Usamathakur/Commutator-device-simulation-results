@@ -1,0 +1,183 @@
+# ============================================================================
+# NON-VOLATILITY / RETENTION CAMPAIGN  (ATLAS 5.28.1.R)
+# Canonical Commutator mesh, doping, physics and programming sequence.
+# WHY: the canonical trap (Ec-Et = 0.40 eV, sigma = 1e-14 cm2) has an SRH emission
+# time of ~0.9 us at 300 K, matching the ~1 us OFF-state relaxation seen in the
+# CFC_RFD_P3 log. This campaign measures that fade directly (zero-bias hold with
+# 20 ns READ pulses at decade times), versus temperature (Arrhenius), versus trap
+# depth/capture cross-section, with a powered 'keeper' bias, and in a two-cell pair.
+# Each section starts with its own 'go atlas' so it can be run on its own
+# (see nonvolatility_sections/). Logs: CFC_NV_<section>_PROGRAM.log / _HOLD.log
+# No inline comments after solve statements.
+# ============================================================================
+go atlas
+
+mesh space.mult=1.0
+x.mesh loc=0.00 spac=0.010
+x.mesh loc=0.09 spac=0.005
+x.mesh loc=0.10 spac=0.001
+x.mesh loc=0.15 spac=0.001
+x.mesh loc=0.16 spac=0.005
+x.mesh loc=0.20 spac=0.002
+x.mesh loc=0.25 spac=0.005
+x.mesh loc=0.30 spac=0.010
+x.mesh loc=0.35 spac=0.005
+x.mesh loc=0.40 spac=0.002
+x.mesh loc=0.44 spac=0.005
+x.mesh loc=0.45 spac=0.001
+x.mesh loc=0.50 spac=0.001
+x.mesh loc=0.51 spac=0.005
+x.mesh loc=0.60 spac=0.010
+
+y.mesh loc=0.00 spac=0.001
+y.mesh loc=0.01 spac=0.001
+y.mesh loc=0.05 spac=0.001
+y.mesh loc=0.10 spac=0.002
+y.mesh loc=0.15 spac=0.002
+y.mesh loc=0.20 spac=0.005
+
+region num=1  material=SiO2    x.min=0.00 x.max=0.10 y.min=0.00 y.max=0.20
+region num=2  material=Silicon x.min=0.10 x.max=0.15 y.min=0.15 y.max=0.20
+region num=3  material=Silicon x.min=0.10 x.max=0.15 y.min=0.10 y.max=0.15
+region num=4  material=Silicon x.min=0.10 x.max=0.15 y.min=0.05 y.max=0.10
+region num=5  material=Silicon x.min=0.10 x.max=0.15 y.min=0.00 y.max=0.05
+region num=6  material=Silicon x.min=0.15 x.max=0.45 y.min=0.00 y.max=0.05
+region num=7  material=SiO2    x.min=0.15 x.max=0.45 y.min=0.05 y.max=0.20
+region num=9  material=Silicon x.min=0.45 x.max=0.50 y.min=0.15 y.max=0.20
+region num=10 material=Silicon x.min=0.45 x.max=0.50 y.min=0.10 y.max=0.15
+region num=11 material=Silicon x.min=0.45 x.max=0.50 y.min=0.05 y.max=0.10
+region num=12 material=Silicon x.min=0.45 x.max=0.50 y.min=0.00 y.max=0.05
+region num=13 material=SiO2    x.min=0.50 x.max=0.60 y.min=0.00 y.max=0.20
+
+electrode name=bottomA x.min=0.10 x.max=0.15 y.min=0.20 y.max=0.20
+electrode name=topA    x.min=0.10 x.max=0.15 y.min=0.00 y.max=0.00
+electrode name=drainX  x.min=0.25 x.max=0.35 y.min=0.00 y.max=0.00
+electrode name=bottomB x.min=0.45 x.max=0.50 y.min=0.20 y.max=0.20
+electrode name=topB    x.min=0.45 x.max=0.50 y.min=0.00 y.max=0.00
+
+contact name=bottomA aluminum
+contact name=topA    aluminum
+contact name=drainX  aluminum
+contact name=bottomB aluminum
+contact name=topB    aluminum
+
+doping region=2  p.type conc=1.0e20 uniform
+doping region=3  n.type conc=1.0e10 uniform
+doping region=4  n.type conc=1.0e19 uniform
+doping region=5  n.type conc=1.0e15 uniform
+doping region=6  n.type conc=1.0e15 uniform
+doping region=9  p.type conc=1.0e20 uniform
+doping region=10 n.type conc=1.0e10 uniform
+doping region=11 n.type conc=1.0e19 uniform
+doping region=12 n.type conc=1.0e15 uniform
+
+trap region=5  acceptor density=5.0e19 e.level=0.40 degen=1 sign=1.0e-14 sigp=1.0e-14
+trap region=12 acceptor density=5.0e19 e.level=0.40 degen=1 sign=1.0e-14 sigp=1.0e-14
+
+models srh fermi conmob fldmob print
+models region=2  bbt.std
+models region=3  bbt.std
+models region=4  bbt.std
+models region=9  bbt.std
+models region=10 bbt.std
+models region=11 bbt.std
+
+method newton autonr trap climit=1.0e-4 itlimit=150 dvmax=0.05
+
+
+# SECTION P: two Commutator cells (A left, B right) sharing one lateral n-bar and one drain contact.
+# v1=bottomA v2=topA v3=drainX v4=bottomB v5=topB
+log outf=CFC_NV_P_PROGRAM_A.log
+solve init
+solve v1=2.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-12 tstop=2.0000000000e-08
+solve v1=2.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-12 tstop=4.0000000000e-08
+solve v1=2.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-12 tstop=6.0000000000e-08
+solve v1=2.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-12 tstop=8.0000000000e-08
+solve v1=2.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-12 tstop=1.0000000000e-07
+solve v1=2.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-12 tstop=1.1000000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-11 tstop=1.1300000000e-07
+log off
+log outf=CFC_NV_P_HOLD.log
+# P1: A written HIGH, B untouched: read both, then hold and read at decades
+solve v1=0.0000 v2=0.5000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=5.000e-11 tstop=1.3300000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-11 tstop=1.4300000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.5000 tstep=5.000e-11 tstop=1.6300000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-11 tstop=1.7300000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-09 tstop=1.8300000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=6.000e-10 tstop=2.1300000000e-07
+solve v1=0.0000 v2=0.5000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=5.000e-11 tstop=2.3300000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-11 tstop=2.4300000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.5000 tstep=5.000e-11 tstop=2.6300000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-11 tstop=2.7300000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-09 tstop=2.8300000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=5.094e-08 tstop=2.8300000000e-06
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.457e-07 tstop=1.0113000000e-05
+solve v1=0.0000 v2=0.5000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=5.000e-11 tstop=1.0133000000e-05
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-11 tstop=1.0143000000e-05
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.5000 tstep=5.000e-11 tstop=1.0163000000e-05
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-11 tstop=1.0173000000e-05
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-09 tstop=1.0183000000e-05
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.833e-06 tstop=1.0183000000e-04
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.797e-05 tstop=1.0001130000e-03
+solve v1=0.0000 v2=0.5000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=5.000e-11 tstop=1.0001330000e-03
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-11 tstop=1.0001430000e-03
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.5000 tstep=5.000e-11 tstop=1.0001630000e-03
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-11 tstop=1.0001730000e-03
+# P2: now write B HIGH while A is held at 0 V: does A change?
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=2.0000 v5=0.0000 tstep=1.000e-12 tstop=1.0001930000e-03
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=2.0000 v5=0.0000 tstep=1.000e-12 tstop=1.0002130000e-03
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=2.0000 v5=0.0000 tstep=1.000e-12 tstop=1.0002330000e-03
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=2.0000 v5=0.0000 tstep=1.000e-12 tstop=1.0002530000e-03
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=2.0000 v5=0.0000 tstep=1.000e-12 tstop=1.0002730000e-03
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=2.0000 v5=0.0000 tstep=1.000e-12 tstop=1.0002830000e-03
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-11 tstop=1.0002860000e-03
+solve v1=0.0000 v2=0.5000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=5.000e-11 tstop=1.0003060000e-03
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-11 tstop=1.0003160000e-03
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.5000 tstep=5.000e-11 tstop=1.0003360000e-03
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-11 tstop=1.0003460000e-03
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-09 tstop=1.0003560000e-03
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=6.000e-10 tstop=1.0003860000e-03
+solve v1=0.0000 v2=0.5000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=5.000e-11 tstop=1.0004060000e-03
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-11 tstop=1.0004160000e-03
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.5000 tstep=5.000e-11 tstop=1.0004360000e-03
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-11 tstop=1.0004460000e-03
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-09 tstop=1.0004560000e-03
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.966e-07 tstop=1.0102860000e-03
+solve v1=0.0000 v2=0.5000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=5.000e-11 tstop=1.0103060000e-03
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-11 tstop=1.0103160000e-03
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.5000 tstep=5.000e-11 tstop=1.0103360000e-03
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-11 tstop=1.0103460000e-03
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-09 tstop=1.0103560000e-03
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.980e-05 tstop=2.0002860000e-03
+solve v1=0.0000 v2=0.5000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=5.000e-11 tstop=2.0003060000e-03
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-11 tstop=2.0003160000e-03
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.5000 tstep=5.000e-11 tstop=2.0003360000e-03
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-11 tstop=2.0003460000e-03
+# P3: shared RESET pulse on drainX (acts on both cells): read both
+solve v1=0.0000 v2=0.0000 v3=-0.8000 v4=0.0000 v5=0.0000 tstep=1.000e-12 tstop=2.0003470000e-03
+solve v1=0.0000 v2=0.5000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=5.000e-11 tstop=2.0003670000e-03
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-11 tstop=2.0003770000e-03
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.5000 tstep=5.000e-11 tstop=2.0003970000e-03
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-11 tstop=2.0004070000e-03
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-09 tstop=2.0004170000e-03
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=6.000e-10 tstop=2.0004470000e-03
+solve v1=0.0000 v2=0.5000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=5.000e-11 tstop=2.0004670000e-03
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-11 tstop=2.0004770000e-03
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.5000 tstep=5.000e-11 tstop=2.0004970000e-03
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-11 tstop=2.0005070000e-03
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-09 tstop=2.0005170000e-03
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.966e-07 tstop=2.0103470000e-03
+solve v1=0.0000 v2=0.5000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=5.000e-11 tstop=2.0103670000e-03
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-11 tstop=2.0103770000e-03
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.5000 tstep=5.000e-11 tstop=2.0103970000e-03
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-11 tstop=2.0104070000e-03
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-09 tstop=2.0104170000e-03
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.980e-05 tstop=3.0003470000e-03
+solve v1=0.0000 v2=0.5000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=5.000e-11 tstop=3.0003670000e-03
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-11 tstop=3.0003770000e-03
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.5000 tstep=5.000e-11 tstop=3.0003970000e-03
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-11 tstop=3.0004070000e-03
+log off
+save outf=CFC_NV_P_END.str
+
+quit

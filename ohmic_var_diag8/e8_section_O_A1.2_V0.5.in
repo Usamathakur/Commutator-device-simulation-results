@@ -1,0 +1,125 @@
+go atlas
+
+mesh space.mult=1.0
+
+x.mesh loc=0.00 spac=0.010
+x.mesh loc=0.09 spac=0.005
+x.mesh loc=0.10 spac=0.001
+x.mesh loc=0.15 spac=0.001
+x.mesh loc=0.16 spac=0.005
+x.mesh loc=0.25 spac=0.005
+x.mesh loc=0.30 spac=0.010
+x.mesh loc=0.34 spac=0.010
+x.mesh loc=0.40 spac=0.005
+x.mesh loc=0.50 spac=0.005
+x.mesh loc=0.55 spac=0.005
+x.mesh loc=0.70 spac=0.010
+
+y.mesh loc=0.00 spac=0.001
+y.mesh loc=0.01 spac=0.001
+y.mesh loc=0.05 spac=0.001
+y.mesh loc=0.10 spac=0.002
+y.mesh loc=0.15 spac=0.002
+y.mesh loc=0.20 spac=0.005
+
+region num=1 material=SiO2    x.min=0.00 x.max=0.10 y.min=0.00 y.max=0.20
+region num=2 material=Silicon x.min=0.10 x.max=0.15 y.min=0.15 y.max=0.20
+region num=3 material=Silicon x.min=0.10 x.max=0.15 y.min=0.10 y.max=0.15
+region num=4 material=Silicon x.min=0.10 x.max=0.15 y.min=0.05 y.max=0.10
+region num=5 material=Silicon x.min=0.10 x.max=0.15 y.min=0.00 y.max=0.05
+region num=6 material=Silicon x.min=0.15 x.max=0.30 y.min=0.00 y.max=0.05
+region num=7 material=SiO2    x.min=0.15 x.max=0.30 y.min=0.05 y.max=0.20
+region num=8 material=SiO2    x.min=0.30 x.max=0.70 y.min=0.00 y.max=0.20
+
+electrode name=bottomX x.min=0.10 x.max=0.15 y.min=0.20 y.max=0.20
+electrode name=topX    x.min=0.10 x.max=0.15 y.min=0.00 y.max=0.00
+electrode name=drainX  x.min=0.25 x.max=0.30 y.min=0.00 y.max=0.00
+
+contact name=bottomX aluminum
+contact name=topX aluminum
+contact name=drainX aluminum
+
+doping region=2 p.type conc=1.0e20 uniform
+doping region=3 n.type conc=1.0e10 uniform
+doping region=4 n.type conc=1.0e19 uniform
+doping region=5 n.type conc=1.0e15 uniform
+doping region=6 n.type conc=1.0e15 uniform
+
+trap region=5 acceptor density=5.0e19 e.level=0.40 degen=1 sign=1.0e-14 sigp=1.0e-14
+
+models srh fermi conmob fldmob print temp=300
+models region=2 bbt.std
+models region=3 bbt.std
+models region=4 bbt.std
+
+method newton autonr trap climit=1e-4 maxtraps=20 itlimit=100 dvmax=0.05
+
+# SECTION O_A1.2_V0.5: OHMIC TEST: write 1.2 V 30 ns, read at 0.5 V 20 ns
+log outf=CFC_E8_O_A1.2_V0.5.log
+solve init
+solve v1=1.2000 v2=0.0000 v3=0.0000 tstep=1.000e-12 tstop=1.0000000000e-12
+solve v1=1.2000 v2=0.0000 v3=0.0000 tstep=1.000e-12 tstop=2.0000000000e-12
+solve v1=1.2000 v2=0.0000 v3=0.0000 tstep=1.000e-12 tstop=3.0000000000e-12
+solve v1=1.2000 v2=0.0000 v3=0.0000 tstep=1.000e-12 tstop=4.0000000000e-12
+solve v1=1.2000 v2=0.0000 v3=0.0000 tstep=1.000e-12 tstop=5.0000000000e-12
+solve v1=1.2000 v2=0.0000 v3=0.0000 tstep=1.000e-11 tstop=1.5000000000e-11
+solve v1=1.2000 v2=0.0000 v3=0.0000 tstep=1.000e-11 tstop=2.5000000000e-11
+solve v1=1.2000 v2=0.0000 v3=0.0000 tstep=1.000e-11 tstop=3.5000000000e-11
+solve v1=1.2000 v2=0.0000 v3=0.0000 tstep=1.000e-11 tstop=4.5000000000e-11
+solve v1=1.2000 v2=0.0000 v3=0.0000 tstep=1.000e-11 tstop=5.5000000000e-11
+solve v1=1.2000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=1.5500000000e-10
+solve v1=1.2000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=2.5500000000e-10
+solve v1=1.2000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=3.5500000000e-10
+solve v1=1.2000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=4.5500000000e-10
+solve v1=1.2000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=5.5500000000e-10
+solve v1=1.2000 v2=0.0000 v3=0.0000 tstep=2.000e-09 tstop=3.0000000000e-08
+solve v1=0.6000 v2=0.0000 v3=0.0000 tstep=1.000e-12 tstop=3.0001000000e-08
+solve v1=0.6000 v2=0.0000 v3=0.0000 tstep=1.000e-12 tstop=3.0002000000e-08
+solve v1=0.6000 v2=0.0000 v3=0.0000 tstep=1.000e-12 tstop=3.0003000000e-08
+solve v1=0.6000 v2=0.0000 v3=0.0000 tstep=1.000e-12 tstop=3.0004000000e-08
+solve v1=0.6000 v2=0.0000 v3=0.0000 tstep=1.000e-12 tstop=3.0005000000e-08
+solve v1=0.6000 v2=0.0000 v3=0.0000 tstep=1.000e-11 tstop=3.0015000000e-08
+solve v1=0.6000 v2=0.0000 v3=0.0000 tstep=1.000e-11 tstop=3.0025000000e-08
+solve v1=0.6000 v2=0.0000 v3=0.0000 tstep=1.000e-11 tstop=3.0035000000e-08
+solve v1=0.6000 v2=0.0000 v3=0.0000 tstep=1.000e-11 tstop=3.0045000000e-08
+solve v1=0.6000 v2=0.0000 v3=0.0000 tstep=1.000e-11 tstop=3.0055000000e-08
+solve v1=0.6000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=3.0155000000e-08
+solve v1=0.6000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=3.0255000000e-08
+solve v1=0.6000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=3.0355000000e-08
+solve v1=0.6000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=3.0455000000e-08
+solve v1=0.6000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=3.0555000000e-08
+solve v1=0.6000 v2=0.0000 v3=0.0000 tstep=5.563e-11 tstop=3.1000000000e-08
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-12 tstop=3.1001000000e-08
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-12 tstop=3.1002000000e-08
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-12 tstop=3.1003000000e-08
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-12 tstop=3.1004000000e-08
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-12 tstop=3.1005000000e-08
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-11 tstop=3.1015000000e-08
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-11 tstop=3.1025000000e-08
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-11 tstop=3.1035000000e-08
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-11 tstop=3.1045000000e-08
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-11 tstop=3.1055000000e-08
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=3.1155000000e-08
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=3.1255000000e-08
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=3.1355000000e-08
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=3.1455000000e-08
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=1.000e-10 tstop=3.1555000000e-08
+solve v1=0.0000 v2=0.0000 v3=0.0000 tstep=5.563e-11 tstop=3.2000000000e-08
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=1.000e-12 tstop=3.2001000000e-08
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=1.000e-12 tstop=3.2002000000e-08
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=1.000e-12 tstop=3.2003000000e-08
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=1.000e-12 tstop=3.2004000000e-08
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=1.000e-12 tstop=3.2005000000e-08
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=1.000e-11 tstop=3.2015000000e-08
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=1.000e-11 tstop=3.2025000000e-08
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=1.000e-11 tstop=3.2035000000e-08
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=1.000e-11 tstop=3.2045000000e-08
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=1.000e-11 tstop=3.2055000000e-08
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=1.000e-10 tstop=3.2155000000e-08
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=1.000e-10 tstop=3.2255000000e-08
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=1.000e-10 tstop=3.2355000000e-08
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=1.000e-10 tstop=3.2455000000e-08
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=1.000e-10 tstop=3.2555000000e-08
+solve v1=0.0000 v2=0.5000 v3=0.0000 tstep=2.000e-09 tstop=5.2000000000e-08
+log off
+quit

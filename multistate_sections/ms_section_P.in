@@ -1,0 +1,153 @@
+# ============================================================================
+# MULTI-STATE / GATE-2 / LINKED-CELL CAMPAIGN (ATLAS 5.28.1.R)
+# Single-cell geometry = canonical Commutator + one extra electrode, gate2: a
+# metal plate beside the vacancy (trap) region through 20 nm of SiO2 (your 'drain 2').
+# v1=bottomX (SET) v2=topX (READ) v3=drainX (RESET) v4=gate2.
+# Region 5 is the electronic trap SURROGATE for the oxygen-vacancy filament; ATLAS has
+# no ion-migration model, so these runs test multi-state behaviour, not ionic retention.
+# Each section has its own 'go atlas' and log (CFC_MS_<section>.log).
+# No inline comments after solve statements.
+# ============================================================================
+go atlas
+
+mesh space.mult=1.0
+x.mesh loc=0.00 spac=0.010
+x.mesh loc=0.09 spac=0.005
+x.mesh loc=0.10 spac=0.001
+x.mesh loc=0.15 spac=0.001
+x.mesh loc=0.16 spac=0.005
+x.mesh loc=0.20 spac=0.002
+x.mesh loc=0.25 spac=0.005
+x.mesh loc=0.30 spac=0.005
+x.mesh loc=0.35 spac=0.001
+x.mesh loc=0.40 spac=0.001
+x.mesh loc=0.41 spac=0.005
+x.mesh loc=0.45 spac=0.002
+x.mesh loc=0.50 spac=0.005
+x.mesh loc=0.55 spac=0.005
+x.mesh loc=0.65 spac=0.010
+
+y.mesh loc=0.00 spac=0.001
+y.mesh loc=0.01 spac=0.001
+y.mesh loc=0.05 spac=0.001
+y.mesh loc=0.10 spac=0.002
+y.mesh loc=0.15 spac=0.002
+y.mesh loc=0.20 spac=0.005
+
+region num=1  material=SiO2    x.min=0.00 x.max=0.10 y.min=0.00 y.max=0.20
+region num=2  material=Silicon x.min=0.10 x.max=0.15 y.min=0.15 y.max=0.20
+region num=3  material=Silicon x.min=0.10 x.max=0.15 y.min=0.10 y.max=0.15
+region num=4  material=Silicon x.min=0.10 x.max=0.15 y.min=0.05 y.max=0.10
+region num=5  material=Silicon x.min=0.10 x.max=0.15 y.min=0.00 y.max=0.05
+region num=6  material=Silicon x.min=0.15 x.max=0.30 y.min=0.00 y.max=0.05
+region num=7  material=SiO2    x.min=0.15 x.max=0.35 y.min=0.05 y.max=0.20
+region num=8  material=SiO2    x.min=0.30 x.max=0.35 y.min=0.00 y.max=0.05
+region num=9  material=Silicon x.min=0.35 x.max=0.40 y.min=0.15 y.max=0.20
+region num=10 material=Silicon x.min=0.35 x.max=0.40 y.min=0.10 y.max=0.15
+region num=11 material=Silicon x.min=0.35 x.max=0.40 y.min=0.05 y.max=0.10
+region num=12 material=Silicon x.min=0.35 x.max=0.40 y.min=0.00 y.max=0.05
+region num=13 material=Silicon x.min=0.40 x.max=0.55 y.min=0.00 y.max=0.05
+region num=14 material=SiO2    x.min=0.40 x.max=0.55 y.min=0.05 y.max=0.20
+region num=15 material=SiO2    x.min=0.55 x.max=0.65 y.min=0.00 y.max=0.20
+
+electrode name=bottomA x.min=0.10 x.max=0.15 y.min=0.20 y.max=0.20
+electrode name=topA    x.min=0.10 x.max=0.15 y.min=0.00 y.max=0.00
+electrode name=link    x.min=0.25 x.max=0.30 y.min=0.00 y.max=0.00
+electrode name=bottomB x.min=0.35 x.max=0.40 y.min=0.20 y.max=0.20
+electrode name=link    x.min=0.35 x.max=0.40 y.min=0.00 y.max=0.00
+electrode name=drainB  x.min=0.50 x.max=0.55 y.min=0.00 y.max=0.00
+
+contact name=bottomA aluminum
+contact name=topA    aluminum
+contact name=link    aluminum
+contact name=bottomB aluminum
+contact name=drainB  aluminum
+
+doping region=2  p.type conc=1.0e20 uniform
+doping region=3  n.type conc=1.0e10 uniform
+doping region=4  n.type conc=1.0e19 uniform
+doping region=5  n.type conc=1.0e15 uniform
+doping region=6  n.type conc=1.0e15 uniform
+doping region=9  p.type conc=1.0e20 uniform
+doping region=10 n.type conc=1.0e10 uniform
+doping region=11 n.type conc=1.0e19 uniform
+doping region=12 n.type conc=1.0e15 uniform
+doping region=13 n.type conc=1.0e15 uniform
+
+trap region=5  acceptor density=5.0e19 e.level=0.40 degen=1 sign=1.0e-14 sigp=1.0e-14
+trap region=12 acceptor density=5.0e19 e.level=0.40 degen=1 sign=1.0e-14 sigp=1.0e-14
+
+models srh fermi conmob fldmob print
+models region=2  bbt.std
+models region=3  bbt.std
+models region=4  bbt.std
+models region=9  bbt.std
+models region=10 bbt.std
+models region=11 bbt.std
+
+method newton autonr trap climit=1.0e-4 itlimit=150 dvmax=0.05
+
+# P: TWO COMMUTATOR CELLS WIRED TOGETHER. A.drain and B.top are ONE electrode ('link', v3).
+# v1=bottomA v2=topA v3=link v4=bottomB v5=drainB. Chain: topA -> A -> link -> B -> drainB.
+# For each state pair, link is swept and I(topA), I(drainB) logged; the floating-link voltage is where they balance.
+log outf=CFC_MS_P.log
+solve init
+# state pair (A,B) = HIGH,HIGH
+solve v1=2.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-12 tstop=2.5000000000e-08
+solve v1=2.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-12 tstop=5.0000000000e-08
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-11 tstop=5.2000000000e-08
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=2.0000 v5=0.0000 tstep=1.000e-12 tstop=7.7000000000e-08
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=2.0000 v5=0.0000 tstep=1.000e-12 tstop=1.0200000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-11 tstop=1.0400000000e-07
+solve v1=0.0000 v2=0.5000 v3=0.1000 v4=0.0000 v5=0.0000 tstep=5.000e-11 tstop=1.2400000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-11 tstop=1.2600000000e-07
+solve v1=0.0000 v2=0.5000 v3=0.2000 v4=0.0000 v5=0.0000 tstep=5.000e-11 tstop=1.4600000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-11 tstop=1.4800000000e-07
+solve v1=0.0000 v2=0.5000 v3=0.3000 v4=0.0000 v5=0.0000 tstep=5.000e-11 tstop=1.6800000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-11 tstop=1.7000000000e-07
+solve v1=0.0000 v2=0.5000 v3=0.4000 v4=0.0000 v5=0.0000 tstep=5.000e-11 tstop=1.9000000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-11 tstop=1.9200000000e-07
+solve v1=0.0000 v2=0.5000 v3=0.5000 v4=0.0000 v5=0.0000 tstep=5.000e-11 tstop=2.1200000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-11 tstop=2.1400000000e-07
+# state pair (A,B) = HIGH,LOW
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=-0.8000 tstep=1.000e-12 tstop=2.1500000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-11 tstop=2.1700000000e-07
+solve v1=0.0000 v2=0.5000 v3=0.1000 v4=0.0000 v5=0.0000 tstep=5.000e-11 tstop=2.3700000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-11 tstop=2.3900000000e-07
+solve v1=0.0000 v2=0.5000 v3=0.2000 v4=0.0000 v5=0.0000 tstep=5.000e-11 tstop=2.5900000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-11 tstop=2.6100000000e-07
+solve v1=0.0000 v2=0.5000 v3=0.3000 v4=0.0000 v5=0.0000 tstep=5.000e-11 tstop=2.8100000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-11 tstop=2.8300000000e-07
+solve v1=0.0000 v2=0.5000 v3=0.4000 v4=0.0000 v5=0.0000 tstep=5.000e-11 tstop=3.0300000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-11 tstop=3.0500000000e-07
+solve v1=0.0000 v2=0.5000 v3=0.5000 v4=0.0000 v5=0.0000 tstep=5.000e-11 tstop=3.2500000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-11 tstop=3.2700000000e-07
+# state pair (A,B) = LOW,LOW
+solve v1=0.0000 v2=0.0000 v3=-0.8000 v4=0.0000 v5=0.0000 tstep=1.000e-12 tstop=3.2800000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-11 tstop=3.3000000000e-07
+solve v1=0.0000 v2=0.5000 v3=0.1000 v4=0.0000 v5=0.0000 tstep=5.000e-11 tstop=3.5000000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-11 tstop=3.5200000000e-07
+solve v1=0.0000 v2=0.5000 v3=0.2000 v4=0.0000 v5=0.0000 tstep=5.000e-11 tstop=3.7200000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-11 tstop=3.7400000000e-07
+solve v1=0.0000 v2=0.5000 v3=0.3000 v4=0.0000 v5=0.0000 tstep=5.000e-11 tstop=3.9400000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-11 tstop=3.9600000000e-07
+solve v1=0.0000 v2=0.5000 v3=0.4000 v4=0.0000 v5=0.0000 tstep=5.000e-11 tstop=4.1600000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-11 tstop=4.1800000000e-07
+solve v1=0.0000 v2=0.5000 v3=0.5000 v4=0.0000 v5=0.0000 tstep=5.000e-11 tstop=4.3800000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-11 tstop=4.4000000000e-07
+# state pair (A,B) = LOW,HIGH
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=2.0000 v5=0.0000 tstep=1.000e-12 tstop=4.6500000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=2.0000 v5=0.0000 tstep=1.000e-12 tstop=4.9000000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-11 tstop=4.9200000000e-07
+solve v1=0.0000 v2=0.5000 v3=0.1000 v4=0.0000 v5=0.0000 tstep=5.000e-11 tstop=5.1200000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-11 tstop=5.1400000000e-07
+solve v1=0.0000 v2=0.5000 v3=0.2000 v4=0.0000 v5=0.0000 tstep=5.000e-11 tstop=5.3400000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-11 tstop=5.3600000000e-07
+solve v1=0.0000 v2=0.5000 v3=0.3000 v4=0.0000 v5=0.0000 tstep=5.000e-11 tstop=5.5600000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-11 tstop=5.5800000000e-07
+solve v1=0.0000 v2=0.5000 v3=0.4000 v4=0.0000 v5=0.0000 tstep=5.000e-11 tstop=5.7800000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-11 tstop=5.8000000000e-07
+solve v1=0.0000 v2=0.5000 v3=0.5000 v4=0.0000 v5=0.0000 tstep=5.000e-11 tstop=6.0000000000e-07
+solve v1=0.0000 v2=0.0000 v3=0.0000 v4=0.0000 v5=0.0000 tstep=1.000e-11 tstop=6.0200000000e-07
+log off
+quit
